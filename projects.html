@@ -2,11 +2,11 @@
 <html lang="ru">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Проекты — Atlant Studio</title>
     <meta
       name="description"
-      content="Портфолио Atlant Studio. Сайты, приложения и игры с публичными репозиториями. Смотрите проекты, запускайте демо и связывайтесь со студией."
+      content="Портфолио Atlant Studio. Сайты, приложения и игры с интерактивными демонстрациями. Смотрите проекты, запускайте демо и связывайтесь со студией."
     />
     <meta property="og:title" content="Проекты — Atlant Studio" />
     <link rel="canonical" href="https://atlant00.github.io/Atlant-Studio/projects.html" />
@@ -14,7 +14,7 @@
     <meta property="og:image" content="https://atlant00.github.io/Atlant-Studio/share.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Atlant Studio — знак бесконечности из аметистового хрусталя" />
+    <meta property="og:image:alt" content="Atlant Studio — знак бесконечности из жидкого хрома" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="ru_RU" />
@@ -25,7 +25,14 @@
     <meta name="theme-color" content="#030305" />
     <link rel="icon" href="icon.png" />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="showcase.css">
+    <link rel="stylesheet" href="finance.css">
+    <link rel="stylesheet" href="demos.css">
+    <link rel="preload" href="manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <script defer src="projects.js"></script>
+    <script defer src="finance.js"></script>
+    <script defer src="demos.js"></script>
+    <script defer src="showcase.js"></script>
     <script defer src="app.js"></script>
   </head>
   <body id="top">
@@ -59,50 +66,37 @@
         </div>
       </div>
       <div class="cards" aria-live="polite"></div>
-      <noscript
-        ><style>
-          .tools {
-            display: none;
-          }
-        </style>
-        <ul>
-          <li><a href="https://atlant00.github.io/SONIQ/">SONIQ</a></li>
-          <li><a href="https://atlant00.github.io/APEX-Drive/">APEX Drive</a></li>
-          <li><a href="https://atlant00.github.io/FORMA-Game/">FORMA</a></li>
-          <li><a href="https://atlant00.github.io/ELIA-Dental/">ÉLIA Dental</a></li>
-          <li><a href="https://atlant00.github.io/ATLANT-Finance/">ATLANT Finance</a></li>
-          <li><a href="https://atlant00.github.io/ATLANT-Workout/">ATLANT Workout</a></li>
-          <li><a href="https://atlant00.github.io/ATLANT-Tasks/">ATLANT Tasks</a></li>
-          <li><a href="https://atlant00.github.io/ATLANT-CRM/">ATLANT CRM</a></li>
-          <li><a href="https://atlant00.github.io/Atlant-ID/">ATLANT ID</a></li>
-          <li><a href="https://atlant00.github.io/Forma-dental/">Forma Dental</a></li>
-          <li><a href="https://atlant00.github.io/sam-dental/">С.А.М.-ДЕНТ</a></li>
-        </ul></noscript
-      >
-    </main>
-    <footer class="wrap" id="contact">
-      <h2>Обсудим проект?</h2>
-      <p class="invitation">Напишите, что хотите создать и для кого.</p>
-      <div class="channels">
-        <a class="primary pill" href="https://t.me/aatlant">Telegram <i data-arrow></i></a
-        ><a class="pill" href="https://wa.me/79204884444">WhatsApp <i data-arrow></i></a
-        ><button class="pill copy">MAX · Скопировать номер</button
-        ><a class="phone" href="tel:+79204884444">+7 920 488 44 44</a>
+<noscript><style>.tools,.menu{display:none}</style><div class="cards"><figure><img alt="" loading="lazy" src="screens/APEX-Drive.webp"><figcaption>APEX-Drive</figcaption></figure><figure><img alt="" loading="lazy" src="screens/ATLANT-CRM.webp"><figcaption>ATLANT-CRM</figcaption></figure><figure><img alt="" loading="lazy" src="screens/ATLANT-Finance.webp"><figcaption>ATLANT-Finance</figcaption></figure><figure><img alt="" loading="lazy" src="screens/ATLANT-Tasks.webp"><figcaption>ATLANT-Tasks</figcaption></figure><figure><img alt="" loading="lazy" src="screens/ATLANT-Workout.webp"><figcaption>ATLANT-Workout</figcaption></figure><figure><img alt="" loading="lazy" src="screens/Atlant-ID.webp"><figcaption>Atlant-ID</figcaption></figure><figure><img alt="" loading="lazy" src="screens/ELIA-Dental.webp"><figcaption>ELIA-Dental</figcaption></figure><figure><img alt="" loading="lazy" src="screens/FORMA-Game.webp"><figcaption>FORMA-Game</figcaption></figure><figure><img alt="" loading="lazy" src="screens/Forma-dental.webp"><figcaption>Forma-dental</figcaption></figure><figure><img alt="" loading="lazy" src="screens/SONIQ.webp"><figcaption>SONIQ</figcaption></figure><figure><img alt="" loading="lazy" src="screens/sam-dental.webp"><figcaption>sam-dental</figcaption></figure></div></noscript></main><footer id="contact" class="wrap"><h2>Есть идея? Давайте реализуем.</h2>
+    <div class="channels">
+      <a class="primary pill" href="https://t.me/aatlant" target="_blank" rel="noopener">Обсудить проект <i data-arrow></i></a>
+      <button class="pill" data-configure>Подобрать услуги <svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 7h5m5 0h10M2 17h10m5 0h5"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg></button>
+    </div>
+    <div class="bottom"><span>© Atlant Studio 2026</span><a href="#top">Наверх <i data-arrow></i></a></div>
+  </footer>
+  <dialog id="showcase" aria-labelledby="name">
+    <div class="dialog-top">
+      <h2 id="name"></h2>
+      <button class="round close" aria-label="Закрыть" autofocus>×</button>
+    </div>
+    <div class="view-switch" role="group" aria-label="Просмотр проекта"><button aria-pressed="true" data-view="demo">Демо</button><button aria-pressed="false" data-view="capture">Снимок 4K</button></div>
+    <div class="preview-content"></div>
+    <p class="project-copy"></p>
+    <div class="project-actions"><button data-previous aria-label="Предыдущий проект" class="round prev-project"><i data-arrow></i></button><button class="next-project" data-next>Следующий проект <i data-arrow></i></button></div>
+  </dialog>
+  <dialog id="configure" aria-labelledby="brief-name">
+    <div class="dialog-top">
+      <h2 id="brief-name">Подобрать услуги</h2>
+      <button class="round close" aria-label="Закрыть" autofocus>×</button>
+    </div>
+    <form id="services">
+      <fieldset><legend>Что нужно сделать?</legend><div class="service-types"></div></fieldset>
+      <fieldset><legend>Какие задачи важны?</legend><div class="add-ons"></div></fieldset>
+      <div class="brief-output">
+        <p id="brief-text" aria-live="polite"></p>
+        <div><button class="pill primary" type="button" data-copy>Скопировать задачу</button>
+        <a class="pill" href="https://t.me/aatlant" target="_blank" rel="noopener" data-send>Обсудить проект <i data-arrow></i></a></div>
+        <span class="brief-status" role="status"></span>
       </div>
-      <div class="feedback" role="status"></div>
-      <div class="bottom">
-        <span>© Atlant Studio 2026</span><a href="#top">Наверх <i data-arrow></i></a>
-      </div>
-    </footer>
-    <dialog aria-labelledby="name">
-      <button class="close round" aria-label="Закрыть">×</button
-      ><a class="enlarge" target="_blank" rel="noopener" aria-label="Открыть снимок в полном размере"
-        ><img alt="" /><span>4K <i data-arrow></i></span
-      ></a>
-      <article></article>
-      <a class="similar" target="_blank" rel="noopener" href="https://t.me/aatlant"
-        >Обсудить похожий проект в Telegram <i data-arrow></i
-      ></a>
-    </dialog>
-  </body>
-</html>
+    </form>
+  </dialog>
+  </body></html>

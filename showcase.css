@@ -1,0 +1,61 @@
+.scene:has(#shards.loaded) .gem{opacity:0}
+.scene{background:radial-gradient(ellipse at 74% 48%,#232528 0%,#090a0d 38%,transparent 68%)}
+.primary,.primary:hover{color:#090909;background:linear-gradient(155deg,#fff,#c9cdd2);box-shadow:0 6px 26px #fff1,inset 0 1px 2px #fff}
+nav [aria-current]:before{background:white;box-shadow:0 0 10px white}
+sup,a:hover,button:hover{color:#ddd}
+.wrap{max-width:calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right))}
+body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+button,a{touch-action:manipulation}
+#studio{display:block;text-align:center;padding:clamp(64px,9vw,160px) 0}
+#studio h2{font-size:clamp(38px,5vw,92px);letter-spacing:-.06em;text-wrap:balance}
+#studio p{margin:18px auto 0;color:#b1b1b5;font-size:clamp(17px,1.5vw,24px);text-wrap:balance}
+footer h2{font-size:clamp(37px,5vw,92px);text-wrap:balance}
+#showcase,#configure{width:min(860px,96%);padding:0 20px 20px;overscroll-behavior:contain;max-height:90svh;background:#101012}
+.dialog-top,.project-actions,.brief-output>div,.next-project,.view-switch,.product div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dialog-top,.project-actions{justify-content:space-between}
+.dialog-top{position:sticky;top:0;z-index:10;background:#101012;padding:14px 0}
+.dialog-top h2{font-size:clamp(21px,4vw,36px)}
+.dialog-top .close{position:static}
+.view-switch button,.product div button,.service-types span,.add-ons span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:var(--border);border-radius:24px;font-size:14px}
+.view-switch [aria-pressed=true],.product [aria-pressed=true],#services input:checked+span{background:white;color:black}
+.preview-content{background:#050505;margin-top:14px;overflow:hidden;border-radius:16px}
+.preview-content video,.zoom{display:block;width:100%;max-height:51svh;overflow:auto}
+.zoom{cursor:zoom-in}
+.zoom.big{cursor:zoom-out}
+.zoom.big img{width:205%}
+.product div{padding:10px;justify-content:center}
+.project-copy{font-size:16px;color:#ccc;margin:20px auto}
+.project-actions{border-top:var(--border);padding-top:14px}
+[hidden]{display:none!important}
+.next-project i{transform:none}
+.prev-project i{transform:rotate(180deg)}
+.finance-box{width:min(290px,100%);aspect-ratio:390/844;margin:auto}
+#services fieldset{border:none;margin:15px 0 24px;padding:0}
+#services legend{margin-bottom:12px}
+#services label{position:relative;cursor:pointer}
+#services input{position:absolute;opacity:0}
+#services input:focus-visible+span{outline:2px solid white;outline-offset:3px}
+.service-types,.add-ons{display:flex;gap:8px;flex-wrap:wrap}
+.brief-output{background:#ffffff08;padding:18px;border-radius:18px}
+.brief-output p{margin-bottom:18px;color:#ddd}
+.brief-status{display:block;margin-top:8px}
+.money .phone-shell{background:black;z-index:2;bottom:auto;right:auto}
+.phone-shell>[data-finance]{width:100%;height:100%}
+.rail{z-index:4}
+@media(max-width:700px),(max-aspect-ratio:3/4){
+.money .phone-shell{width:min(46vw,23svh);top:3%;border-width:3px}
+.money .story{padding-bottom:14svh;padding-top:0;background:none}
+.money h3{font-size:min(12vw,6svh)}
+.money p{display:none}
+#showcase,#configure{padding-inline:12px}
+.product div{gap:4px;padding:8px 0}
+.product div button{padding-inline:9px;font-size:12px}
+.scene{background:radial-gradient(ellipse 66% 32% at 50% 20%,#202125,transparent)}
+}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+.card{perspective:1100px}
+.visual{transition:transform .45s,box-shadow .45s}
+.card:hover .visual{transform:rotateX(4deg) rotateY(-4deg) translateZ(14px);box-shadow:0 22px 40px #000a}
+.visual:after{background:linear-gradient(125deg,#fff0 25%,#fff2 45%,transparent 65%) -100% 0/250% 100%;transition:background-position .7s}
+.card:hover .visual:after{background-position:100% 0}
+}

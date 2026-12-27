@@ -23,24 +23,12 @@ document.addEventListener('keydown', (e) => {
     menu.focus();
   }
 });
-$('.copy').onclick = async () => {
-  try {
-    await navigator.clipboard.writeText($('.phone').href.slice(4));
-    $('.feedback').textContent = 'Номер скопирован. Вставьте его в поиск MAX.';
-  } catch {
-    const range = document.createRange();
-    range.selectNodeContents($('.phone'));
-    getSelection().removeAllRanges();
-    getSelection().addRange(range);
-    $('.feedback').textContent = 'Скопируйте выделенный номер для поиска в MAX.';
-  }
-};
-const dialog = $('dialog');
+const dialog = $('#showcase');
 const types = { Игры: 'Игра', Сайты: 'Сайт', Приложения: 'Приложение' };
 function render(items) {
   $('.cards').replaceChildren(
     ...items.map((p) => {
-      const id = p.url.split('/').pop();
+      const id = p.id;
       const card = document.createElement('button');
       card.className = 'card';
       const custom = p.category === 'Приложения' && /^atlant-/i.test(id);
@@ -58,64 +46,16 @@ function render(items) {
         '</small></span><i>' +
         arrow +
         '</i>';
-      card.onclick = () => {
-        const next = new URL(location.href);
-        next.searchParams.set('project', id);
-        if (location.protocol !== 'file:') history.replaceState(null, '', next);
-        showProject(p, id);
-      };
+      card.onclick = () => showProject(p);
       return card;
     }),
   );
 }
-function showProject(p, id = p.url.split('/').pop()) {
-  const fullSize = 'large/' + id + '.webp';
-  $('.enlarge').href = fullSize;
-  $('dialog img').srcset = 'screens/' + id + '.webp 1440w, ' + fullSize + ' 4320w';
-  $('dialog img').sizes = '(max-width: 700px) 94vw, 680px';
-  $('dialog img').src = 'screens/' + id + '.webp';
-  dialog.dataset.project = id;
-  $('dialog img').alt = 'Интерфейс ' + p.name;
-  $('dialog article').innerHTML =
-    '<small>' +
-    types[p.category] +
-    ' / ' +
-    p.language +
-    '</small><h2 id="name">' +
-    p.name +
-    '</h2><p>' +
-    p.description +
-    '</p><div><a class="pill primary" target="_blank" rel="noopener" href="https://atlant00.github.io/' +
-    id +
-    '/">Открыть демо <i>' +
-    arrow +
-    '</i></a><a class="pill" target="_blank" rel="noopener" href="' +
-    p.url +
-    '">GitHub <i>' +
-    arrow +
-    '</i></a></div>';
-  const intro =
-    'Здравствуйте! Мне понравился проект «' +
-    p.name +
-    '» на сайте Atlant Studio. Хочу обсудить похожую идею.';
-  $('.similar').href = 'https://t.me/aatlant?text=' + encodeURIComponent(intro);
-  dialog.showModal();
-  dialog.scrollTop = 0;
-}
-$('.close').onclick = () => dialog.close();
-dialog.onclick = (e) => {
-  if (e.target === dialog) dialog.close();
-};
 if (catalog) {
   const current = new URL(location.href);
   const chosen = current.searchParams.get('project');
-  const match = projects.find((p) => p.url.split('/').pop() === chosen);
-  if (match) showProject(match);
-  dialog.addEventListener('close', () => {
-    const clean = new URL(location.href);
-    clean.searchParams.delete('project');
-    if (location.protocol !== 'file:') history.replaceState(null, '', clean);
-  });
+  const match = projects.find((p) => p.id === chosen);
+  if (match) queueMicrotask(()=>showProject(match));
   $('sup').textContent = projects.length;
   ['Все', ...new Set(projects.map((p) => p.category))].forEach((label, i) => {
     const b = document.createElement('button');
@@ -123,7 +63,9 @@ if (catalog) {
     b.className = 'pill';
     b.onclick = () => {
       for (const other of $('.filters').children) other.setAttribute('aria-pressed', other === b);
-      render(i ? projects.filter((p) => p.category === label) : projects);
+      window.visibleWorks=i ? projects.filter((p) => p.category===label) : projects;
+      render(window.visibleWorks);
+      $('sup').textContent=window.visibleWorks.length;
     };
     $('.filters').append(b);
     if (!i) b.click();
@@ -137,11 +79,11 @@ if (catalog) {
   );
 } else {
   const selected = ['SONIQ', 'FORMA-Game', 'ATLANT-Finance'].map((id) =>
-    projects.find((p) => p.url.endsWith('/' + id)),
+    projects.find((p) => p.id === id),
   );
   document.querySelectorAll('.details').forEach((btn, i) => (btn.onclick = () => showProject(selected[i])));
   setupJourney();
-  const scenes = ['Аметист', 'Космонавт', 'Планета'];
+  const scenes = ['Хром', 'Космонавт', 'Планета'];
   let slide = 0;
   function change(delta) {
     slide = (slide + delta + scenes.length) % scenes.length;
@@ -155,6 +97,7 @@ if (catalog) {
   $('.hero').addEventListener('touchstart', (e) => (start = e.touches[0]), { passive: true });
   $('.hero').addEventListener('touchend', (e) => {
     if (!start) return;
+    if(start.clientX<32||start.clientX>innerWidth-32||e.touches.length)return;
     const dx = start.clientX - e.changedTouches[0].clientX;
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(start.clientY - e.changedTouches[0].clientY))
       change(Math.sign(dx));
@@ -162,11 +105,11 @@ if (catalog) {
   const canvas = $('.scene > canvas'),
     ctx = canvas.getContext('2d');
   function stars() {
-    const d = Math.min(2, devicePixelRatio);
+    const d = Math.min(1.5, devicePixelRatio, 2200 / canvas.clientWidth);
     const w = (canvas.width = canvas.clientWidth * d),
       h = (canvas.height = canvas.clientHeight * d);
     for (let n = 0; n < (w * h) / (1900 * d * d); n++) {
-      ctx.fillStyle = 'rgba(200,206,255,' + Math.random() * 0.65 + ')';
+      ctx.fillStyle = 'rgba(243,246,255,' + Math.random() * 0.65 + ')';
       ctx.beginPath();
       ctx.arc(Math.random() * w, Math.random() * h, (0.25 + Math.random() ** 5) * d, 0, Math.PI * 2);
       ctx.fill();
@@ -184,10 +127,12 @@ function setupJourney() {
   const clamp = (x) => Math.min(1, Math.max(0, x));
   const ease = (x) => x * x * (3 - 2 * x);
   // The three scenes share a single scroll timeline. No wheel or touch interception.
+  const theme=document.querySelector('meta[name=theme-color]'),audio=document.querySelector('.audio'); let tone='#ff922b';
   const variants = [...document.querySelectorAll('.swatches button')];
   variants.forEach(
     (button, index) =>
       (button.onclick = () => {
+        tone=['#ff922b','#e8ebf3','#5fc1ff'][index];audio.style.setProperty('--tone',tone);paint();
         variants.forEach((other, i) => {
           other.setAttribute('aria-pressed', i === index);
           $('.audio .art').children[i].style.opacity = Number(i === index);
@@ -208,6 +153,7 @@ function setupJourney() {
   );
   function paint() {
     const rect = journey.getBoundingClientRect();
+    const color=rect.top<=1&&rect.bottom>=innerHeight-1 ? (stage.dataset.index==0?tone:stage.dataset.index==1?"#061225":"#000000"):"#030305";if(theme.content!==color){theme.content=color;document.documentElement.style.backgroundColor=color;}
     if (simple.matches) {
       delete stage.dataset.index;
       scenes.forEach((world) => (world.inert = false));
@@ -223,7 +169,7 @@ function setupJourney() {
         world.inert = i !== active;
         stops[i].setAttribute('aria-pressed', i === active);
       });
-    stage.dataset.index = active;
+    if(stage.dataset.index!==String(active))stage.dataset.index=active;
     stage.style.setProperty('--pos', t);
     stage.style.setProperty('--enter', ease(clamp(rect.top / height)));
     stage.style.setProperty('--a', ease(a));

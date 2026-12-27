@@ -2,11 +2,11 @@
 <html lang="ru">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Atlant Studio — сайты, приложения и игры</title>
     <meta
       name="description"
-      content="Портфолио Atlant Studio. Сайты, приложения и игры с публичными репозиториями. Смотрите проекты, запускайте демо и связывайтесь со студией."
+      content="Портфолио Atlant Studio. Сайты, приложения и игры с интерактивными демонстрациями. Смотрите проекты, запускайте демо и связывайтесь со студией."
     />
     <meta property="og:title" content="Atlant Studio — сайты, приложения и игры" />
     <link rel="canonical" href="https://atlant00.github.io/Atlant-Studio/" />
@@ -14,7 +14,7 @@
     <meta property="og:image" content="https://atlant00.github.io/Atlant-Studio/share.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Atlant Studio — знак бесконечности из аметистового хрусталя" />
+    <meta property="og:image:alt" content="Atlant Studio — знак бесконечности из жидкого хрома" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="ru_RU" />
@@ -26,7 +26,14 @@
     <link rel="icon" href="icon.png" />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="journey.css" />
+    <link rel="stylesheet" href="showcase.css">
+    <link rel="stylesheet" href="finance.css">
+    <link rel="stylesheet" href="demos.css">
+    <link rel="preload" href="manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <script defer src="projects.js"></script>
+    <script defer src="finance.js"></script>
+    <script defer src="demos.js"></script>
+    <script defer src="showcase.js"></script>
     <script defer src="app.js"></script>
     <script defer src="crystal.js"></script>
   </head>
@@ -46,7 +53,7 @@
     <main>
       <section class="hero" aria-label="Atlant Studio">
         <div class="scene" aria-hidden="true">
-          <canvas></canvas><img class="gem" src="amethyst.webp" alt="" fetchpriority="high" />
+          <canvas></canvas><img class="gem" src="chrome.webp" alt="" fetchpriority="high" />
           <div id="shards"></div>
         </div>
         <div class="wrap lead">
@@ -57,7 +64,7 @@
         <div class="controls wrap">
           <a class="scroll" href="#featured"><i data-arrow class="down"></i> Листайте вниз</a>
           <div class="slides" role="group" aria-label="Фон обложки">
-            <span class="counter" aria-live="polite">01<span class="sr"> Аметист</span></span
+            <span class="counter" aria-live="polite">01<span class="sr"> Хром</span></span
             ><span class="meter"></span>03
             <button class="round prev" aria-label="Предыдущий фон"><i data-arrow></i></button
             ><button class="round next" aria-label="Следующий фон"><i data-arrow></i></button>
@@ -116,10 +123,8 @@
                 </div>
                 <p>PULSE X / Беспроводные наушники</p>
                 <div>
-                  <button class="details pill">О проекте <i data-arrow></i></button
-                  ><a href="https://atlant00.github.io/SONIQ/" target="_blank" rel="noopener"
-                    >На сайт <i data-arrow></i
-                  ></a>
+                  <button class="details pill">Смотреть демо <i data-arrow></i></button
+                  >
                 </div>
               </div>
             </section>
@@ -131,10 +136,8 @@
                 <div class="speed"></div>
                 <p>Гонка по орбитальным трассам. Четыре мира, кристаллы и новые корабли.</p>
                 <div>
-                  <button class="details pill">О проекте <i data-arrow></i></button
-                  ><a href="https://atlant00.github.io/FORMA-Game/" target="_blank" rel="noopener"
-                    >Играть <i data-arrow></i
-                  ></a>
+                  <button class="details pill">Смотреть демо <i data-arrow></i></button
+                  >
                 </div>
               </div>
             </section>
@@ -145,16 +148,14 @@
                   d="M-5 320 Q80 100 180 214 T375 155 T550 90 C655 180 672 323 845 240 S1030 35 1210 15"
                 />
               </svg>
-              <div class="art"></div>
+              <div class="art phone-shell"><div data-finance></div></div>
               <div class="wrap story">
                 <span>03 / Приложение</span>
                 <h3><em>ATLANT</em>Finance</h3>
                 <p>Личный бюджет в одном приложении. Следите за расходами и ставьте цели на месяц.</p>
                 <div>
-                  <button class="details pill">О проекте <i data-arrow></i></button
-                  ><a href="https://atlant00.github.io/ATLANT-Finance/" target="_blank" rel="noopener"
-                    >Открыть <i data-arrow></i
-                  ></a>
+                  <button class="details pill">Смотреть демо <i data-arrow></i></button
+                  >
                 </div>
               </div>
             </section>
@@ -168,42 +169,40 @@
         </div>
       </section>
       <section class="wrap about" id="studio">
-        <div id="sculpture" aria-hidden="true"></div>
-        <div>
-          <h2>О студии</h2>
-          <p>
-            Atlant Studio объединяет веб-дизайн и разработку. Делаем сайты для бизнеса, создаём собственные
-            приложения ATLANT и экспериментируем с играми в браузере.
-          </p>
-          <a href="https://github.com/Atlant00" target="_blank" rel="noopener"
-            >GitHub студии <i data-arrow></i
-          ></a>
-        </div>
-      </section>
-    </main>
-    <footer class="wrap" id="contact">
-      <h2>Обсудим проект?</h2>
-      <p class="invitation">Напишите, что хотите создать и для кого.</p>
-      <div class="channels">
-        <a class="primary pill" href="https://t.me/aatlant">Telegram <i data-arrow></i></a
-        ><a class="pill" href="https://wa.me/79204884444">WhatsApp <i data-arrow></i></a
-        ><button class="pill copy">MAX · Скопировать номер</button
-        ><a class="phone" href="tel:+79204884444">+7 920 488 44 44</a>
+    <h2>Создаём цифровые продукты</h2>
+    <p>Сайты, приложения и решения для бизнеса. От идеи до запуска</p>
+  </section>
+  </main><footer id="contact" class="wrap"><h2>Есть идея? Давайте реализуем.</h2>
+    <div class="channels">
+      <a class="primary pill" href="https://t.me/aatlant" target="_blank" rel="noopener">Обсудить проект <i data-arrow></i></a>
+      <button class="pill" data-configure>Подобрать услуги <svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 7h5m5 0h10M2 17h10m5 0h5"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg></button>
+    </div>
+    <div class="bottom"><span>© Atlant Studio 2026</span><a href="#top">Наверх <i data-arrow></i></a></div>
+  </footer>
+  <dialog id="showcase" aria-labelledby="name">
+    <div class="dialog-top">
+      <h2 id="name"></h2>
+      <button class="round close" aria-label="Закрыть" autofocus>×</button>
+    </div>
+    <div class="view-switch" role="group" aria-label="Просмотр проекта"><button aria-pressed="true" data-view="demo">Демо</button><button aria-pressed="false" data-view="capture">Снимок 4K</button></div>
+    <div class="preview-content"></div>
+    <p class="project-copy"></p>
+    <div class="project-actions"><button data-previous aria-label="Предыдущий проект" class="round prev-project"><i data-arrow></i></button><button class="next-project" data-next>Следующий проект <i data-arrow></i></button></div>
+  </dialog>
+  <dialog id="configure" aria-labelledby="brief-name">
+    <div class="dialog-top">
+      <h2 id="brief-name">Подобрать услуги</h2>
+      <button class="round close" aria-label="Закрыть" autofocus>×</button>
+    </div>
+    <form id="services">
+      <fieldset><legend>Что нужно сделать?</legend><div class="service-types"></div></fieldset>
+      <fieldset><legend>Какие задачи важны?</legend><div class="add-ons"></div></fieldset>
+      <div class="brief-output">
+        <p id="brief-text" aria-live="polite"></p>
+        <div><button class="pill primary" type="button" data-copy>Скопировать задачу</button>
+        <a class="pill" href="https://t.me/aatlant" target="_blank" rel="noopener" data-send>Обсудить проект <i data-arrow></i></a></div>
+        <span class="brief-status" role="status"></span>
       </div>
-      <div class="feedback" role="status"></div>
-      <div class="bottom">
-        <span>© Atlant Studio 2026</span><a href="#top">Наверх <i data-arrow></i></a>
-      </div>
-    </footer>
-    <dialog aria-labelledby="name">
-      <button class="close round" aria-label="Закрыть">×</button
-      ><a class="enlarge" target="_blank" rel="noopener" aria-label="Открыть снимок в полном размере"
-        ><img alt="" /><span>4K <i data-arrow></i></span
-      ></a>
-      <article></article>
-      <a class="similar" target="_blank" rel="noopener" href="https://t.me/aatlant"
-        >Обсудить похожий проект в Telegram <i data-arrow></i
-      ></a>
-    </dialog>
-  </body>
-</html>
+    </form>
+  </dialog>
+  </body></html>

@@ -180,7 +180,7 @@ canvas {
 .scene {
   overflow: hidden;
   z-index: -1;
-  background: radial-gradient(ellipse 42% 60% at 75% 55%, #21153a 0%, #0d0e25 48%, transparent 100%);
+  background: radial-gradient(ellipse 42% 60% at 75% 55%, #202123 0%, #0c0d0f 48%, transparent 100%);
 }
 .scene:before,
 .scene:after {
@@ -247,7 +247,7 @@ h1 {
 }
 .primary {
   height: 56px;
-  background: linear-gradient(110deg, #524dfa, #8452f7);
+  background: linear-gradient(110deg, #fff, #d6d6d6);
   border-color: #ffffff20;
   box-shadow:
     inset 0 1px 2px #ffffff38,
@@ -444,7 +444,7 @@ footer h2 {
 }
 sup {
   font-size: 0.28em;
-  color: #a59aff;
+  color: #cccccc;
   vertical-align: top;
   display: inline-block;
   margin: 0.58em 0 0 0.4em;
@@ -664,7 +664,7 @@ article .pill {
     padding: clamp(230px, 68vw, 360px) 0 94px;
   }
   .scene {
-    background: radial-gradient(ellipse 67% 28% at 50% 20%, #231839, #0c1027 52%, transparent);
+    background: radial-gradient(ellipse 67% 28% at 50% 20%, #202123, #111214 52%, transparent);
   }
   .gem {
     top: clamp(112px, 33vw, 174px);
