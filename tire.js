@@ -274,7 +274,8 @@
     uniform mat3 view;
     uniform vec2 projection, centre, invSize;
     uniform float spin, fill, closeup;
-    uniform sampler2D grain, lettering, workshop;
+    uniform sampler2D grain, lettering, workshop, printMap;
+    uniform vec4 imprint; // mould angle, lens width, progress and starting radius
     uniform highp sampler2DShadow shadows;
     uniform vec2 lamp;
     // Orthographic key light. Both passes use the same shear along Y.
@@ -487,7 +488,7 @@
     void main() {
       vec2 screen=gl_FragCoord.xy*invSize;
       if(surface.z<-.5) {
-        color=vec4(backdrop(screen),1.);
+        color=vec4(imprint.z>0. ? vec3(.012,.017,.024) : backdrop(screen),1.);
         return;
       }
       vec3 n=normalize(N), V=normalize(camera-P);
@@ -508,6 +509,28 @@
         float softbox=exp(-dot(d,d));
         vec3 light=vec3(.96,.98,1.)*(.041+.124*softbox+.067*leather+.05*dust);
         rgb+=closeup*light*ao;
+      }
+      if(imprint.z>0.){
+        // The print is fixed to the rotating compound, not the camera.
+        // Project the whole word across the crown with cylindrical UVs.
+        float travel=imprint.z;
+        float angle=atan(P.y,P.z)-spin-imprint.x;
+        // Project once from the first camera in mould space. Even the
+        // bottoms of the channels are registered at the first readable pose.
+        float radius=length(P.yz);
+        float depth=imprint.w*cos(.30078125)-radius*cos(angle);
+        float up=radius*sin(angle)-imprint.w*sin(.30078125);
+        vec2 uv=vec2(P.x,-up*4.)/(depth*imprint.y)+.5;
+        float ink=texture(printMap,uv).r;
+        vec2 dd=vec2(.0006,.0024);
+        float bevel=texture(printMap,uv+dd).r-texture(printMap,uv-dd).r;
+        float dark=smoothstep(.34,.79,travel);
+        float body=.72+.28*surface.w;
+        vec3 pigment=mix(vec3(.88,.917,.96)*body+rgb*.21,rgb*.17+vec3(.008,.010,.014),dark);
+        float printed=smoothstep(.001,.12,travel);
+        rgb=mix(rgb,pigment,ink*printed)+bevel*dark*.16*cool;
+        // Let the grazing light fall away beyond the last visible blocks.
+        rgb*=1.-.84*smoothstep(.11,.74,travel)*smoothstep(.59,.94,screen.y);
       }
       color=vec4(rgb,1.);
     }`;
@@ -552,6 +575,22 @@
     }
     for(let i=0;i<512;i++) c.fillRect(8*i,3,2,i%8===0?19:8);
     c.fillRect(0,168,4096,3);
+    return atlas;
+  }
+
+  function printAtlas() {
+    const atlas=document.createElement('canvas');
+    atlas.width=2048;
+    atlas.height=512;
+    const c=atlas.getContext('2d',{alpha:false});
+    c.fillStyle='#fff';
+    c.font='800 430px Manrope, sans-serif';
+    const word='КАЖЕТСЯ.';
+    const metrics=c.measureText(word);
+    c.translate(1024,256);
+    c.scale(1980/metrics.width,1);
+    c.textAlign='center';
+    c.fillText(word,0,(metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)*.5);
     return atlas;
   }
 
@@ -621,7 +660,7 @@
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     gl.uniform1i(gl.getUniformLocation(program,'shadows'),3);
     const u={};
-    for(const name of ['spin','spacing','projection','centre','view','camera','invSize','fill','closeup','lamp']){
+    for(const name of ['spin','spacing','projection','centre','view','camera','invSize','fill','closeup','lamp','imprint']){
       u[name]=gl.getUniformLocation(program,name);
     }
     function texture(name,unit) {
@@ -648,6 +687,12 @@
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,mould());
     gl.generateMipmap(gl.TEXTURE_2D);
+    texture('printMap',4);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    if(!live && panel!==table) gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,printAtlas());
+    else gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,1,1,0,gl.RED,gl.UNSIGNED_BYTE,new Uint8Array([0]));
+    gl.generateMipmap(gl.TEXTURE_2D);
     const workshop=texture('workshop',2);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([48,48,48,255]));
     const floor=new Image();
@@ -668,7 +713,12 @@
     const matrix=new Float32Array(9);
     return (t,aspect,warm=false)=>{
       const w=warm?32:canvas.width, h=warm?32:canvas.height;
-      const rotation=.31-.43*ease(.01,.48,t)-1.44*ease(.43,1.12,t)+manualSpin;
+      // From .825 on, lock the dolly at the crown and tilt the lens along
+      // the tread. The last part of the word disappears over the silhouette.
+      const travel=Math.max(0,Math.min(1,(t-.825)/.175));
+      t=Math.min(t,.825);
+      const turn=ease(.215,1,travel);
+      const rotation=.31-.43*ease(.01,.48,t)-1.44*ease(.43,1.12,t)+manualSpin+turn*.80;
       const lx=.74+.28*keyShift, lz=-.46+.64*keyShift;
       gl.useProgram(depth);
       gl.bindFramebuffer(gl.FRAMEBUFFER,target);
@@ -698,13 +748,16 @@
       const orbit=ease(.07,.37,t)*(1-ease(.39,.73,t));
       const yaw=orbit*1.013;
       const rise=.115*approach+1.4558*ease(.45,.87,t);
-      const tilt=.44*ease(.55,.75,t)*(1-ease(.75,.95,t));
+      const initialTilt=.44*ease(.55,.75,t)*(1-ease(.75,.95,t));
       const cos=Math.cos(yaw), sin=Math.sin(yaw);
       const cy=Math.cos(rise), sy=Math.sin(rise);
       const d0=.136;
       const d1=Math.sqrt(1+(lens/frame)**2)-1;
       const d2=Math.min(.59,.704/aspect);
       const d=1+Math.exp(mix(mix(Math.log(d0),Math.log(d1),approach),Math.log(d2),leave));
+      const tilt=mix(initialTilt,Math.asin(1/d)-.207,1-(1-turn)**2.1);
+      const printAngle=rise-initialTilt-(rotation-turn*.80);
+      gl.uniform4f(u.imprint,printAngle,2*aspect*(vertical?.84:.68)/lens,travel,d);
       const nz=cos*cy, ny=cos*sy;
       const ca=Math.cos(tilt), sa=Math.sin(tilt);
       matrix[0]=cos; matrix[1]=-sin*sy; matrix[2]=-sin*cy;
@@ -740,19 +793,26 @@
     dirty=true;
   }
   function resize() {
-    const vertical=matchMedia('(max-aspect-ratio:9/10)').matches;
+    const vertical=matchMedia('(max-aspect-ratio:7/6)').matches;
     const w=live ? (vertical ? 848 : 1920) : panel.clientWidth;
     const h=live ? (vertical ? 1792 : 1080) : panel.clientHeight;
     if(!w || !h) return;
     if(width===w && height===h && !dirty) return;
     width=w; height=h; aspect=w/h;
-    scale=live ? 1 : Math.min(Math.max(1.35,devicePixelRatio||1),2.1,Math.sqrt(2450000/(w*h)));
+    scale=live
+      ? Math.min(1,Math.max(panel.clientWidth/w,panel.clientHeight/h)*(devicePixelRatio||1))
+      : Math.min(Math.max(1.35,devicePixelRatio||1),2.1,Math.sqrt(2450000/(w*h)));
     size();
   }
   function initialize() {
     if(attempted) return;
     attempted=true;
-    const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'default'});
+    const gl=canvas.getContext('webgl2',{
+      alpha:false,antialias:true,powerPreference:'default',
+      // Software rasterizers should keep the baked shadow pass in the
+      // full-screen shot. The small interactive viewer still works.
+      failIfMajorPerformanceCaveat:live
+    });
     if(!gl) {
       panel.classList.add('wheel-fallback');
       return;
@@ -856,7 +916,7 @@
     }
     window.wheelLights={show,hide};
     addEventListener('pointermove',e=>{
-      if(!shown || e.pointerType!=='mouse' || frame) return;
+      if(!shown || e.pointerType!=='mouse') return;
       aim=e.clientX/innerWidth*2-1;
       if(!frame) frame=requestAnimationFrame(relight);
     },{passive:true});

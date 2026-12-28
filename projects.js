@@ -1,4 +1,9 @@
-window.lightMode = navigator.connection?.saveData || navigator.deviceMemory <= 2 || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motionSetting=matchMedia('(prefers-reduced-motion: reduce)');
+function updateLightMode(){
+  window.lightMode=!!navigator.connection?.saveData || navigator.deviceMemory<=2 || motionSetting.matches;
+}
+updateLightMode();
+motionSetting.addEventListener('change',updateLightMode);
 
 document.addEventListener('DOMContentLoaded', () => {
   const q = s => document.querySelector(s);

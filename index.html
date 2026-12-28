@@ -24,21 +24,21 @@
     />
     <meta name="theme-color" content="#050608" />
     <link rel="icon" href="icon.png" />
-    <link rel="stylesheet" href="style.css?v=7.1.1" />
-    <link rel="stylesheet" href="journey.css?v=7.1.1" />
-    <link rel="stylesheet" href="tire.css?v=7.1.1" />
-    <link rel="stylesheet" href="finale.css?v=7.1.1" />
-    <link rel="stylesheet" href="finance.css?v=7.1.1">
+    <link rel="stylesheet" href="style.css?v=8.0.0" />
+    <link rel="stylesheet" href="journey.css?v=8.0.0" />
+    <link rel="stylesheet" href="tire.css?v=8.0.0" />
+    <link rel="stylesheet" href="finale.css?v=8.0.0" />
+    <link rel="stylesheet" href="finance.css?v=8.0.0">
     <link rel="preload" href="manrope-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-    <script defer src="projects.js?v=7.1.1"></script>
-    <script defer src="finance.js?v=7.1.1"></script>
-    <script defer src="tire.js?v=7.1.1"></script>
-    <script defer src="soniq.js?v=7.1.1"></script>
-    <script defer src="finale.js?v=7.1.1"></script>
-    <script defer src="crystal.js?v=7.1.1" fetchpriority="high"></script>
-    <script defer src="wheel-film.js?v=7.1.1"></script>
-    <script defer src="app.js?v=7.1.1"></script>
+    <script defer src="projects.js?v=8.0.0"></script>
+    <script defer src="finance.js?v=8.0.0"></script>
+    <script defer src="tire.js?v=8.0.0"></script>
+    <script defer src="soniq.js?v=8.0.0"></script>
+    <script defer src="finale.js?v=8.0.0"></script>
+    <script defer src="crystal.js?v=8.0.0" fetchpriority="high"></script>
+    <script defer src="wheel-film.js?v=8.0.0"></script>
+    <script defer src="app.js?v=8.0.0"></script>
   </head>
   <body id="top" class="home">
     <noscript><style>
@@ -148,10 +148,14 @@
           <section class="world tire" aria-label="Колесо в гараже">
             <div class="wheel-film" aria-hidden="true">
               <div class="wheel-still"></div>
-              <div class="tread-still"></div>
+              <div class="tread-track">
+                <div class="tread-still"></div>
+                <span class="tread-word">КАЖЕТСЯ.</span>
+              </div>
+              <div class="horizon-still"></div>
             </div>
             <canvas class="wheel-live" aria-hidden="true"></canvas>
-            <p class="tread-word">КАЖЕТСЯ.</p>
+            <p class="static-word">КАЖЕТСЯ.</p>
           </section>
         </div>
       </div>
@@ -295,6 +299,10 @@
         <div class="idea-spill"></div>
         <div class="idea-lamp">
           <img src="assets/lamp.svg" width="2400" height="3840" loading="lazy" decoding="async" alt="" />
+          <svg class="idea-coil" viewBox="0 0 600 960" fill="none" stroke="#ff9a43" stroke-width="7" stroke-linecap="round">
+            <path pathLength="1" d="M300 688C225 604 140 584 140 688S225 772 300 688"/>
+            <path pathLength="1" d="M300 688C375 604 460 584 460 688S375 772 300 688"/>
+          </svg>
           <img class="idea-lit" src="assets/filament.svg" width="2400" height="3840" loading="lazy" decoding="async" alt="" />
         </div>
       </div>

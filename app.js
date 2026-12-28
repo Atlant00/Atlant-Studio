@@ -51,135 +51,67 @@ function setupJourney() {
 
   let range=1, portrait, frame=0, swatch=-1, phoneX, phoneY, vh, vw;
   let resized=true, footerDirty=true, previousT=-1, manual=0;
-  // Position the native scrollbar once per shot, never once per frame. The
-  // sticky stage has no moving layout while the compositor runs a transition.
-  const shots=[0,.158,.366,.655,.746];
-  const last=shots.length-1;
-  let current=0, pose=0, travel=null, destination=0, lastWheel=-500, wheelSign=0;
+  // The document owns wheel, touch and keyboard scrolling. These positions
+  // are camera keyframes, not scroll stops. Flat segments keep the copy readable.
+  const path=[
+    [0,0],[.77,.158],[1.27,.158],[2.01,.366],[2.42,.366],
+    [2.98,.566],[3.84,.655],[4.32,.655],[5.28,.746],
+    [5.50,.763],[5.97,.763],[7.20,.846]
+  ];
+  const end=path.at(-1)[0];
   const film=window.wheelFilm;
   const finance=window.mountFinance($('[data-finance]'));
-  const word=$('.tread-word');
-  const stopY=i=>Math.round(i*range/last);
-  function finish(index, completed=false) {
-    current=index;
-    pose=shots[index];
-    travel=null;
-    if(!completed) destination=index;
-    stage.dataset.scene=index;
-    stage.removeAttribute('data-moving');
-    film.rest(index,completed);
-    if(index===1) finance.resume();
-    else finance.pause();
-    render(pose);
+  let position, lastTime=0, financeActive, hueOverride=null, hueStart=0, hueFrom=0;
+  let navigating=false, navTimer;
+
+  function camera(x) {
+    for(let i=1;i<path.length;i++){
+      const [to,b]=path[i];
+      if(x>to) continue;
+      const [from,a]=path[i-1];
+      const u=map(x,from,to);
+      // The footage already contains eased camera motion.
+      const progress=b<=.566 ? u*u*(3-2*u) : u;
+      return a+(b-a)*progress;
+    }
+    return path.at(-1)[1];
   }
-  function move(index) {
-    if(index<0 || index>last || simple.matches) return;
-    if(index===current && !travel) return;
-    const origin=current;
-    stage.dataset.moving=index;
-    const pair=Math.max(origin,index);
-    const duration=[0,850,1020,1680,1380][pair];
-    current=index;
-    travel={from:pose, to:shots[index], elapsed:0, duration, pair,
-      reverse:origin>index, started:false, previous:0};
-    finance.pause();
-    if(index===1) film.prepare('reveal');
-    if(index===2) film.prepare('detail');
-    if(index===3) film.prepare('reveal-back');
-    if(index===4) film.prepare('detail-back');
-    scrollTo({top:stopY(index),behavior:'instant'});
+
+  function endNavigation(){
+    clearTimeout(navTimer);
+    if(navigating) previousT=-1;
+    navigating=false;
     schedule();
   }
-  function canMove(dir) {
-    if(simple.matches || scrollY>range+1 || scrollY<0) return false;
-    return !!travel || (dir>0 ? current<last : current>0);
-  }
-  function advance(dir) {
-    // Count distinct gestures even while a clip plays. Reversing the
-    // direction discards pending moves in the old direction.
-    if(!travel || (destination-current)*dir<0) destination=current;
-    destination=Math.max(0,Math.min(last,destination+dir));
-    if(!travel) move(destination);
-  }
-  let wheelSum=0;
-  addEventListener('wheel',e=>{
-    if(e.ctrlKey || e.metaKey || e.shiftKey || !e.cancelable ||
-      Math.abs(e.deltaX)>Math.abs(e.deltaY) || !e.deltaY || e.target.closest?.('input')) return;
-    const dir=Math.sign(e.deltaY);
-    const now=performance.now();
-    const step=e.deltaMode===1 || (e.deltaMode===0 && Math.abs(e.deltaY)===100);
-    const fresh=now-lastWheel>(step?65:145) || dir!==wheelSign;
-    lastWheel=now;
-    wheelSign=dir;
-    if(fresh) wheelSum=0;
-    if(!canMove(dir)) {
-      if(!simple.matches && scrollY<=range+1 && !fresh && wheelSum===Infinity) e.preventDefault();
+  document.querySelectorAll('[data-go]').forEach(button=>button.onclick=()=>{
+    const id=button.dataset.go;
+    const section=document.getElementById(id);
+    const behavior=simple.matches ? 'instant' : 'smooth';
+    if(id==='featured' && !simple.matches){
+      scrollTo({top:range/end,behavior});
       return;
     }
-    e.preventDefault();
-    if(wheelSum===Infinity) return;
-    wheelSum+=Math.abs(e.deltaY)*(e.deltaMode ? 30 : 1);
-    if(wheelSum>=7) {
-      wheelSum=Infinity;
-      advance(dir);
-    }
-  },{passive:false});
-
-  // A short vertical swipe starts exactly one shot. There is no second
-  // correction after native inertia, and pinching/edge navigation remain native.
-  let finger=null;
-  stage.addEventListener('touchstart',e=>{
-    finger=null;
-    if(simple.matches || e.touches.length!==1 || scrollY>range+1) return;
-    const {clientX:x,clientY:y}=e.touches[0];
-    if(x>20 && x<innerWidth-20) finger={x,y,used:false};
-  },{passive:true});
-  stage.addEventListener('touchmove',e=>{
-    if(!finger || e.touches.length!==1 || !e.cancelable) return;
-    const dy=finger.y-e.touches[0].clientY;
-    if(!finger.used && (Math.abs(dy)<Math.abs(finger.x-e.touches[0].clientX) ||
-        !canMove(Math.sign(dy)))) {finger=null;return}
-    e.preventDefault();
-    if(!finger.used && Math.abs(dy)>=13) {
-      finger.used=true;
-      advance(Math.sign(dy));
-    }
-  },{passive:false});
-  stage.addEventListener('touchend',()=>{finger=null},{passive:true});
-  stage.addEventListener('touchcancel',()=>{finger=null},{passive:true});
-  addEventListener('keydown',e=>{
-    if(e.target.closest('input,summary,a,textarea') || e.altKey || e.ctrlKey || e.metaKey ||
-       (e.key===' ' && e.target.closest('button'))) return;
-    const dir=['PageDown','ArrowDown',' '].includes(e.key) ? (e.shiftKey?-1:1) :
-      ['PageUp','ArrowUp'].includes(e.key) ? -1 : 0;
-    if(!dir || !canMove(dir)) return;
-    e.preventDefault();
-    if(!e.repeat)advance(dir);
-  });
-  document.querySelectorAll('[data-go]').forEach(button=>button.onclick=()=>{
-    destination=current;
-    const id=button.dataset.go;
-    if(id==='featured' && !simple.matches) {
-      destination=1;
-      return move(1);
-    }
-    const section=document.getElementById(id);
-    travel=null;
-    previousT=-1;
-    film.stop();
-    section.scrollIntoView({behavior:'instant',block:'start'});
+    // Jump links can traverse the whole showcase. Skip video downloads
+    // while navigating directly to services, work or contact details.
+    navigating=!simple.matches;
+    clearTimeout(navTimer);
+    navTimer=setTimeout(endNavigation,1500);
+    section.scrollIntoView({behavior,block:'start'});
     if(id!=='top'){
       section.tabIndex=-1;
       section.focus({preventScroll:true});
+    } else {
+      $('.brand').focus({preventScroll:true});
     }
     schedule();
   });
+  addEventListener('scrollend',endNavigation,{passive:true});
   colors.forEach((b,i)=> b.onclick=()=>{
-    if(travel) return;
     manual=i;
-    if(simple.matches) {previousT=-1;render(0);return}
-    const to=[.366,.441,.509][i];
-    travel={from:pose,to,duration:420,elapsed:0,pair:0,previous:0};
+    hueFrom=Math.max(swatch,0);
+    hueOverride=i;
+    hueStart=performance.now();
+    previousT=-1;
     schedule();
   });
 
@@ -195,17 +127,28 @@ function setupJourney() {
     node.style.transform = 'translate3d(0,'+shift+'svh,0)';
     if (node.inert !== (opacity < .3)) node.inert = opacity < .3;
   }
-  function render(t) {
+  function render(t,time) {
     const still = simple.matches;
-    if (previousT===t) return;
-    previousT=t;
+    const changing=hueOverride!==null && !still && time-hueStart<350;
+    if(changing) schedule();
+    if (previousT===t && !changing) return;
+    previousT=changing ? -1 : t;
+    const inFinance=still || (t>.077&&t<.249);
+    if(inFinance!==financeActive) {
+      financeActive=inFinance;
+      if(inFinance) finance.resume();
+      else finance.pause();
+    }
+    if(!still && (t<.29 || t>.527)) hueOverride=null;
     const exitHero = still?0:ease(t,0,.105);
     const enter = still?1:ease(t,.014,.134);
     const exit = still?0:ease(t,.196,.329);
     const swap = still?0:ease(t,.248,.322);
     const zoom = still?0:ease(t,.518,.611);
     const rubber = still?0:ease(t,.566,.586);
-    const wheelT = still ? .37 : t<=.655 ? .37*map(t,.566,.655) : .37+.455*map(t,.655,.746);
+    if(!navigating && !still && t>.095 && t<.69) film.prepare('reveal');
+    if(!navigating && !still && t>.34 && t<.78) film.prepare('detail');
+    if(!navigating && !still && t>.59 && t<.846) film.prepare('roll');
     show(hero,1-exitHero,exitHero<.62);
     window.chromeLoop?.progress(exitHero>0?1:0);
     if(exitHero<1) {
@@ -241,7 +184,10 @@ function setupJourney() {
 
     show(audio,still?1:(t>.248&&t<.613?swap:0), still || (t>.307&&t<.546));
     if (still || (t>.22&&t<.62)) {
-      const hue=still?manual:ease(t,.387,.431)+ease(t,.456,.501);
+      const sweep=ease(t,.387,.431)+ease(t,.456,.501);
+      const selected=hueFrom+(manual-hueFrom)*ease(time,hueStart,hueStart+350);
+      const weight=hueOverride===null?0:ease(t,.295,.355)*(1-ease(t,.435,.521));
+      const hue=still?manual:sweep+(selected-sweep)*weight;
       const color=Math.round(hue);
       if (color!==swatch) {
         swatch=color;
@@ -255,12 +201,7 @@ function setupJourney() {
     }
 
     show(tire,still?1:rubber,false);
-    if(still || rubber>0) {
-      film.pose(wheelT);
-      const reveal=still?1:ease(t,.722,.746);
-      word.style.opacity=reveal;
-      word.style.transform='translate3d(0,'+((1-reveal)*5)+'svh,0)';
-    }
+    film.render(t,still,navigating);
   }
 
   function tick(time) {
@@ -268,9 +209,8 @@ function setupJourney() {
     if(resized) {
       const previousRange=range;
       range=Math.max(1,journey.offsetHeight-stage.offsetHeight);
-      if(!simple.matches && previousRange>1 && range!==previousRange &&
-         Math.abs(scrollY-Math.round(current*previousRange/last))<2) {
-        scrollTo({top:stopY(current),behavior:'instant'});
+      if(!simple.matches && previousRange>1 && range!==previousRange && scrollY<previousRange) {
+        scrollTo({top:scrollY*range/previousRange,behavior:'instant'});
       }
       portrait=matchMedia('(max-aspect-ratio:9/10)').matches;
       vw=stage.clientWidth/100;
@@ -286,55 +226,23 @@ function setupJourney() {
       footerDirty=false;
     }
     const y=Math.max(0,scrollY);
-    const index=Math.round(clamp(y/range)*last);
-    if(simple.matches) {
-      travel=null;
-      destination=0;
-      stage.removeAttribute('data-moving');
-      film.stop();
-      if(previousT!==0)finance.resume();
-      render(0);
-    } else if(!travel || y>range+2 || Math.abs(y-stopY(current))>range/last*.75) {
-      if(current!==index || previousT<0 || travel) {
-        finish(index);
-      }
+    const target=simple.matches ? 0 : end*clamp(y/range);
+    const dt=Math.max(0,Math.min(64,time-lastTime));
+    lastTime=time;
+    // Smooth only the camera. The scrollbar and the document always stay
+    // under the user's control, including a change of direction mid-gesture.
+    if(position===undefined || simple.matches || y>range+vh*50 || navigating) {
+      position=target;
     } else {
-      const job=travel;
-      // Use animation time (not integer scrollY). Never jump across several
-      // poses after a slow frame, initial decode or a background tab.
-      const previousElapsed=job.elapsed;
-      job.elapsed+=job.previous ? Math.min(96,time-job.previous) : 0;
-      job.previous=time;
-      if(job.started) {
-        const offset=job.pair===3 && !job.reverse ? job.duration*.385 : 0;
-        job.elapsed=Math.max(previousElapsed,offset+film.sync(job.elapsed-offset));
-      }
-      const phase=clamp(job.elapsed/job.duration);
-      const progress=.5-.5*Math.cos(Math.PI*phase);
-      pose=job.from+(job.to-job.from)*progress;
-      if(job.pair===3) {
-        const forward=job.reverse ? 1-phase : phase;
-        const cut=.385;
-        const start=job.reverse?job.to:job.from;
-        pose=forward<cut ? start+(.566-start)*ease(forward,0,cut) :
-          .566+.089*map(forward,cut,1);
-        if(!job.started && (job.reverse || forward>=cut)){
-          job.started=true;
-          film.play(job.reverse?'reveal-back':'reveal');
-        }
-      } else if(job.pair===4 && !job.started) {
-        job.started=true;
-        film.play(job.reverse?'detail-back':'detail');
-      }
-      render(pose);
-      if(phase===1){
-        if(job.pair===0) travel=null;
-        else finish(current,true);
-        if(destination!==current) move(current+Math.sign(destination-current));
-      }
+      const delta=target-position;
+      position+=delta*(1-Math.exp(-dt/71));
+      if(Math.abs(target-position)<.001) position=target;
     }
-    window.finale.render(y,time);
-    if(travel)schedule();
+    const pose=camera(position);
+    const shot=pose<.09?0:pose<.292?1:pose<.57?2:pose<.725?3:4;
+    if(stage.dataset.scene!==String(shot)) stage.dataset.scene=shot;
+    render(pose,time);
+    if(window.finale.render(y,time) || position!==target) schedule();
   }
   function schedule(){
     if(!frame && !document.hidden) frame=requestAnimationFrame(tick);
@@ -347,11 +255,11 @@ function setupJourney() {
   addEventListener('resize',()=>{footerDirty=true;schedule()},{passive:true});
   addEventListener('pageshow',resize);
   document.addEventListener('visibilitychange',()=>{
-    if(travel)travel.previous=0;
+    lastTime=0;
     schedule();
   });
   simple.addEventListener('change',resize);
   document.fonts.ready.then(resize);
   tick(performance.now());
-  if(location.hash==='#featured' && !simple.matches) {destination=1;move(1)}
+  if(location.hash==='#featured' && !simple.matches) scrollTo({top:range/end,behavior:'smooth'});
 }

@@ -1,137 +1,156 @@
-// Every move has a forward and a reverse encode. No scroll-time video seeks.
+// The camera samples three short, independently decodable shots. Keep at most
+// one seek in flight per decoder. More scroll events only update the target.
 (() => {
-  const box = document.querySelector('.wheel-film');
-  const macro = box.querySelector('.tread-still');
-  const full = box.querySelector('.wheel-still');
-  const phone = matchMedia('(max-aspect-ratio:9/10)');
-  const reduced = matchMedia('(prefers-reduced-motion:reduce)');
-  const high = matchMedia('(dynamic-range:high)');
-  const cache = new Map();
-  let active, poster = 0, rejectHDR = false, startedAt = 0;
+  const box=document.querySelector('.wheel-film');
+  const full=box.querySelector('.wheel-still');
+  const track=box.querySelector('.tread-track');
+  const word=track.querySelector('.tread-word');
+  const horizon=box.querySelector('.horizon-still');
+  const phone=matchMedia('(max-aspect-ratio:7/6)');
+  const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+  const high=matchMedia('(dynamic-range:high)');
+  const cache=new Map();
+  const lengths={reveal:60, detail:78, roll:80};
+  const clamp=x=>Math.max(0,Math.min(1,x));
+  const map=(v,a,b)=>clamp((v-a)/(b-a));
+  let active, parked=false, lampTimer, rejectHDR=false;
+  let lastPose=0, skip=false;
+
+  function update(item) {
+    if(!item || active!==item || item.failed) return;
+    const {video,frame}=item;
+    if(video.readyState<2 || video.seeking) return;
+    const distance=Math.abs(video.currentTime*60-frame);
+    // Present the first nearby decoded frame even if the user's finger
+    // has already advanced. Never wait for scrolling to stop to show motion.
+    if(distance<8) video.classList.add('playing');
+    if(distance>.55) {
+      // Seek just inside the intended frame, including on WebKit timescales.
+      video.currentTime=(frame+.12)/60;
+    }
+  }
 
   function prepare(name) {
-    if (window.lightMode || reduced.matches) return;
-    if (cache.has(name)) return cache.get(name);
-    const video = document.createElement('video');
-    if (!video.canPlayType('video/mp4')) return;
-    video.playsInline = true;
-    video.defaultMuted = video.muted = true;
-    video.preload = 'auto';
-    video.disablePictureInPicture = true;
+    if(window.lightMode || reduced.matches) return;
+    if(cache.has(name)) return cache.get(name);
+    const video=document.createElement('video');
+    if(!video.canPlayType('video/mp4')) return;
+    const hdr=high.matches && !rejectHDR && video.canPlayType('video/mp4; codecs="hvc1.2.4.L123.B0"');
+    const format=phone.matches?'phone':'desktop';
+    const file='assets/'+name+'-'+format+(hdr?'-hdr':'')+'.mp4?v=8';
+    const controller=new AbortController();
+    const item={video,controller,frame:0};
+    cache.set(name,item);
+    video.dataset.shot=name;
+    video.playsInline=true;
+    video.defaultMuted=video.muted=true;
+    video.preload='auto';
+    video.disablePictureInPicture=true;
     video.setAttribute('aria-hidden','true');
-    const [shot, back] = name.split('-');
-    const format = phone.matches ? 'phone' : 'desktop';
-    const hdr = high.matches && !rejectHDR && video.canPlayType('video/mp4; codecs="hvc1.2.4.L123.B0"');
-    const file = 'assets/'+shot+'-'+format+(back ? '-back' : '')+(hdr?'-hdr':'')+'.mp4';
-    const controller = new AbortController();
-    const item = {video, controller};
-    video.dataset.hdr = hdr ? 'true' : 'false';
-    cache.set(name, item);
-    // Buffer the whole short clip before using it. A slow connection cannot
-    // interrupt a move or suddenly replace it with a much earlier frame.
-    function failed() {
-      if (cache.get(name)!==item) return;
-      if (active===video) stop();
+    video.onseeked=video.onloadeddata=video.oncanplay=()=>update(item);
+    function failed(){
+      if(cache.get(name)!==item || item.failed) return;
+      item.failed=true;
+      const visible=item===active;
+      if(visible) select(null);
       dispose(item);
-      cache.delete(name);
-      if (hdr) {
-        rejectHDR = true;
+      if(hdr) {
+        rejectHDR=true;
+        cache.delete(name);
         prepare(name);
+        if(visible) render(lastPose,false,skip);
       }
     }
-    video.onerror = failed;
-    video.onplaying = () => {
-      if (active!==video) return;
-      if (performance.now()-startedAt > 180 && video.currentTime < .05) return stop();
-      video.classList.add('playing');
+    video.onerror=()=>{
+      // Some WebKit versions reject a blob-backed video before metadata
+      // is available. Retry once using native HTTP media loading.
+      if(item.url && !item.direct && !hdr) {
+        item.direct=true;
+        video.src=file;
+        video.load();
+        return;
+      }
+      failed();
     };
-    fetch(file,{signal:controller.signal}).then(response => {
-      if (!response.ok) throw Error(response.status);
+    // Loading the entire short shot makes reverse scrubbing independent of
+    // HTTP range support. Keep the posters visible until the first frame.
+    fetch(file,{signal:controller.signal}).then(response=>{
+      if(!response.ok) throw Error(response.status);
       return response.blob();
-    }).then(blob => {
-      if (controller.signal.aborted) return;
-      item.url = URL.createObjectURL(blob);
-      video.src = item.url;
+    }).then(blob=>{
+      if(controller.signal.aborted) return;
+      item.url=URL.createObjectURL(blob);
+      box.append(video);
+      video.src=item.url;
       video.load();
     }).catch(failed);
     return item;
   }
 
-  function dispose({video,url,controller}) {
+  function select(item, progress=0) {
+    if(active!==item) {
+      active?.video.classList.remove('playing');
+      active=item;
+    }
+    if(!item || item.failed) return;
+    item.frame=Math.round(progress*lengths[item.video.dataset.shot]);
+    update(item);
+  }
+  function dispose({video,url,controller}){
     controller.abort();
-    video.onerror = null;
+    video.onerror=video.oncanplay=video.onseeked=video.onloadeddata=null;
     video.removeAttribute('src');
     video.load();
-    if (url) URL.revokeObjectURL(url);
-  }
-  function stop() {
-    window.wheelLights?.hide();
-    if (!active) return;
-    const video = active;
-    active = null;
-    video.pause();
-    video.classList.remove('playing');
     video.remove();
-    if (video.readyState && video.currentTime) video.currentTime = 0;
+    if(url) URL.revokeObjectURL(url);
   }
-  function play(name) {
-    stop();
-    const item = prepare(name);
-    if (!item?.url || item.video.error) return;
-    const {video} = item;
-    active = video;
-    startedAt = performance.now();
-    box.append(video);
-    video.play().catch(()=>{if(active===video)stop()});
+  function lighting(enabled) {
+    if(enabled===parked) return;
+    parked=enabled;
+    clearTimeout(lampTimer);
+    if(enabled) lampTimer=setTimeout(()=>window.wheelLights?.show(),100);
+    else window.wheelLights?.hide();
   }
-  function pose(t) {
-    const mix = Math.min(1,Math.max(0,(t-.51)/.28));
-    macro.style.opacity = mix;
-    if (!active || !active.classList.contains('playing')) {
-      const zoom = Math.max(0,1-t/.31);
-      full.style.transform = 'scale('+(1+zoom*zoom*3+mix*.72)+')';
-      macro.style.transform = 'scale('+(1+(1-mix)*.35)+')';
-    } else {
-      full.style.transform = macro.style.transform = 'none';
+  function render(t,still,navigating) {
+    lastPose=t;
+    skip=navigating;
+    lighting(!still && !navigating && t===.655);
+    if(still || t<=.566 || t===.655) {
+      select(null);
+      full.style.transform='none';
+      track.style.opacity=0;
+      horizon.style.opacity=0;
+      return;
     }
+    const reveal=map(t,.566,.655);
+    const detail=map(t,.655,.746);
+    const roll=map(t,.746,.846);
+    const name=t<.655?'reveal':t<.746?'detail':'roll';
+    const progress=name==='reveal'?reveal:name==='detail'?detail:roll;
+    const stop=roll>=.9999;
+    select(navigating || stop ? null : prepare(name),progress);
+
+    // Low-data mode, a blocked codec or an unfinished download still has a
+    // continuous transition. The lettering and rubber share one transform.
+    if(active?.video.classList.contains('playing')) return;
+    const blend=map(detail,.32,.78);
+    const travel=map(roll,.20,.78);
+    full.style.transform='scale('+(1+3*(1-reveal)**2+blend*.75)+')';
+    track.style.opacity=blend;
+    track.style.transform='perspective(100svh) rotateX('+travel*48+'deg) translate3d(0,'+
+      (-travel*71)+'%,0) scale('+(1+(1-blend)*.27)+')';
+    word.style.opacity=map(roll,0,.12)*(1-map(roll,.48,.74));
+    word.style.color='rgb('+[237,241,247].map(c=>Math.round(c*(1-map(roll,.32,.7)) + 6)).join(',')+')';
+    horizon.style.opacity=map(roll,.42,.71);
   }
-  function rest(index, completed=false) {
-    poster = index;
-    // Keep the last decoded frame, including its HDR highlights, while parked.
-    if (!completed || index<3 || !active?.ended || active.dataset.hdr!=='true') stop();
-    if (index===3) window.wheelLights?.show();
-    pose(index===4 ? .825 : .37);
-    if (index===1 || index===2) prepare('reveal');
-    if (index===2 || index===3) prepare('detail');
-    if (index===3) prepare('reveal-back');
-    if (index===4 && box.getBoundingClientRect().bottom>=0) prepare('detail-back');
-  }
-  function reset() {
-    stop();
-    for (const item of cache.values()) dispose(item);
+  function reset(){
+    lighting(false);
+    select(null);
+    for(const item of cache.values()) dispose(item);
     cache.clear();
-    rejectHDR = false;
-    rest(poster);
+    rejectHDR=false;
+    render(lastPose,reduced.matches,skip);
   }
-  for(const query of [phone, high, reduced]) query.addEventListener('change',reset);
-  document.addEventListener('visibilitychange',()=>{
-    if (!active || active.ended) return;
-    if (document.hidden) active.pause();
-    else {
-      startedAt = performance.now();
-      active.play().catch(stop);
-    }
-  });
-  // A slow decoder gets a short grace period. Use the matching stills
-  // if it stalls, instead of holding the visitor on a frozen video.
-  function sync(elapsed) {
-    if (!active || active.ended) return elapsed;
-    const played=active.currentTime*1000;
-    if (performance.now()-startedAt > played+260) {
-      stop();
-      return elapsed;
-    }
-    return Math.min(elapsed,played+32);
-  }
-  window.wheelFilm = {prepare,play,pose,rest,stop,sync};
+  for(const query of [phone,high,reduced]) query.addEventListener('change',reset);
+  window.wheelFilm={prepare,render};
 })();

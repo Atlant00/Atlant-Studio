@@ -1,0 +1,78 @@
+"""Regression checks for the native scroll track. Run against a local HTTP server."""
+import os
+
+from playwright.sync_api import sync_playwright
+
+
+URL = os.getenv('STUDIO_URL', 'http://127.0.0.1:3000/')
+
+
+def pose(page, position):
+    page.evaluate("""x=>{
+      const distance=document.querySelector('.journey').offsetHeight-
+                     document.querySelector('.stage').offsetHeight;
+      scrollTo({top:distance*x/7.2,behavior:'instant'});
+    }""", position)
+
+
+def check_shot(page, position, shot, frame):
+    pose(page, position)
+    page.wait_for_function("""([shot,frame])=>{
+      const v=document.querySelector('.wheel-film video.playing');
+      return v && v.dataset.shot===shot && !v.seeking &&
+             Math.abs(v.currentTime*60-frame)<1.5;
+    }""", arg=[shot, frame])
+
+
+def check(page):
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.goto(URL, wait_until='domcontentloaded')
+    page.wait_for_function("document.querySelector('.stage').dataset.scene==='0'")
+    assert page.evaluate('document.documentElement.scrollWidth===innerWidth')
+    assert page.evaluate("""()=>{
+      const e=new WheelEvent('wheel',{deltaY:30,bubbles:true,cancelable:true});
+      return document.querySelector('.stage').dispatchEvent(e);
+    }""")
+    pose(page, 1)
+    page.wait_for_function("document.querySelector('.stage').dataset.scene==='1'")
+    pose(page, 2.1)
+    page.wait_for_function("""document.querySelector('.audio').style.opacity==='1' &&
+        document.querySelector('.audio .story').style.opacity==='1'""")
+    page.locator('.swatches button').nth(1).click()
+    page.wait_for_function("document.querySelector('.swatches b').textContent==='Blue'")
+    check_shot(page, 3.54, 'reveal', 39)
+    check_shot(page, 4.72, 'detail', 32)
+    check_shot(page, 5.7, 'roll', 14)
+    check_shot(page, 6.42, 'roll', 38)
+    check_shot(page, 6.6, 'roll', 47)
+    check_shot(page, 5.7, 'roll', 14)
+    check_shot(page, 4.72, 'detail', 32)
+
+    # Move the filament into view, ramp up to full power and come back.
+    for offset, lower, upper in [(0.56, 0, .01), (.24, .08, .85),
+                                  (0, .99, 1), (.56, 0, .01)]:
+        page.evaluate("""dy=>scrollTo({
+          top:document.documentElement.scrollHeight-(1+dy)*innerHeight,
+          behavior:'instant'
+        })""", offset)
+        page.wait_for_function("""([lo,hi])=>{
+          const power=Number(document.querySelector('.idea-lit').style.opacity);
+          return power>=lo && power<=hi;
+        }""", arg=[lower, upper])
+    page.emulate_media(reduced_motion='reduce')
+    page.wait_for_function("""!document.querySelector('.wheel-film video') &&
+      getComputedStyle(document.querySelector('.static-word')).opacity==='1' &&
+      document.querySelector('.idea-lit').style.opacity==='1'""")
+    assert not errors, errors
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        for engine, width, height in [('chromium', 1280, 780), ('webkit', 390, 844)]:
+            browser = getattr(pw, engine).launch()
+            page = browser.new_page(viewport=dict(width=width, height=height),
+                                    is_mobile=width<500, has_touch=width<500)
+            check(page)
+            print(engine, 'passed')
+            browser.close()

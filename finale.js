@@ -8,6 +8,7 @@
   const description = studio.querySelector('p');
   const lamp = footer.querySelector('.idea-lamp');
   const warm = lamp.querySelector('.idea-lit');
+  const coil = lamp.querySelector('.idea-coil');
   const spill = footer.querySelector('.idea-spill');
   const title = footer.querySelector('h2');
   const link = footer.querySelector('[data-discuss]');
@@ -18,14 +19,18 @@
     return t * t * (3 - 2 * t);
   };
 
-  let studioY, lightY, endY, vh, lastIntro, lastLight;
+  let studioY, lightY, startY, endY, vh, lastIntro, lastLight, energy, previous=0, lastArrival;
   function resize() {
     vh = window.innerHeight;
     studioY = studio.getBoundingClientRect().top + window.scrollY;
     lightY = footer.getBoundingClientRect().top + window.scrollY;
-    // Safari can expose more than 100svh after collapsing its address bar.
-    endY = Math.min(lightY, document.documentElement.scrollHeight - vh) - 25;
-    lastIntro = lastLight = -1;
+    const glass = lamp.getBoundingClientRect();
+    const filamentY = glass.top + window.scrollY + glass.height * 688 / 960;
+    // Wait until the unlit filament is actually on screen. Safari can expose
+    // extra height after its toolbar collapses, so use the real scroll limit.
+    endY = Math.min(lightY, document.documentElement.scrollHeight - vh) - 4;
+    startY = Math.min(filamentY - .86 * vh, endY - .34 * vh);
+    lastIntro = lastLight = lastArrival = -1;
   }
 
   function rise(el, t, distance) {
@@ -33,7 +38,7 @@
     el.style.transform = t === 1 ? 'none' : 'translateY(' + ((1 - t) * distance).toFixed(2) + 'px)';
   }
 
-  function render(scrollY) {
+  function render(scrollY, time=performance.now()) {
     const intro = reduced.matches ? 1 : smooth(scrollY, studioY - vh, studioY - vh * .45);
     if (intro !== lastIntro) {
       lastIntro = intro;
@@ -42,18 +47,29 @@
       rise(description, smooth(intro, .21, 1), 22);
     }
 
-    const light = reduced.matches ? 1 : smooth(scrollY, lightY - vh * .78, endY);
-    if (light === lastLight) return;
-    lastLight = light;
-    const power = smooth(light, .09, .85);
-    warm.style.opacity = power;
-    lamp.style.setProperty('--glow', power * power);
-    spill.style.opacity = light;
-    spill.style.transform = 'scale(' + (.55 + .45 * light).toFixed(4) + ')';
-    rise(title, smooth(light, .37, .88), 65);
-    const button = smooth(light, .65, .96);
-    rise(link, button, 20);
-    link.style.pointerEvents = button > 0 ? 'auto' : 'none';
+    const goal = reduced.matches ? 1 : Math.max(0, Math.min(1, (scrollY-startY)/(endY-startY)));
+    const dt = Math.max(0,Math.min(50,time-previous));
+    previous=time;
+    if (reduced.matches || energy===undefined) energy=goal;
+    else energy+=(goal-energy)*(1-Math.exp(-dt/70));
+    if (Math.abs(goal-energy)<.001) energy=goal;
+    const arriving = reduced.matches ? 1 : smooth(scrollY, lightY - vh*.54, endY);
+    if (lastLight!==energy) {
+      lastLight=energy;
+      const heat = smooth(energy, .13, 1);
+      coil.style.strokeDashoffset = 1-smooth(energy, 0, .66);
+      coil.style.opacity = smooth(energy,0,.24)*(1-heat);
+      warm.style.opacity = heat;
+      lamp.style.setProperty('--glow', heat*heat);
+      spill.style.opacity = heat;
+      spill.style.transform = 'scale(' + (.52+.48*heat).toFixed(4) + ')';
+    }
+    if (lastArrival!==arriving) {
+      lastArrival=arriving;
+      rise(title, smooth(arriving,0,.65), 35);
+      rise(link, smooth(arriving,.15,.87), 15);
+    }
+    return energy!==goal;
   }
 
   for (const card of document.querySelectorAll('.service-glass')) {

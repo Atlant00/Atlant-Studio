@@ -22,11 +22,14 @@
 }
 .wheel-live.on {opacity:1;transition-duration:.32s}
 .wheel-fallback .wheel-live {opacity:0}
-.wheel-still {background-image:url(assets/wheel-desktop.webp)}
-.tread-still {background-image:url(assets/tread-desktop.webp);opacity:0}
+.wheel-still {background-image:url(assets/wheel-desktop.webp?v=8)}
+.tread-track {display:grid;place-items:center;opacity:0}
+.tread-still {position:absolute;inset:-1% 0 -95%;background:center top / auto 51.05% repeat-y}
+.horizon-still {background-image:url(assets/horizon-desktop.webp);opacity:0}
+.tread-still {background-image:url(assets/tread-desktop.webp?v=8)}
 .wheel-film video {opacity:0}
 .wheel-film video.playing {opacity:1}
-.tread-word {
+.tread-word,.static-word {
   position:relative;
   text-align:center;
   opacity:0;
@@ -38,44 +41,14 @@
   text-shadow:0 .04em .32em #000a;
   pointer-events:none;
 }
-@media (max-aspect-ratio:9/10) {
-  .wheel-still {background-image:url(assets/wheel-phone.webp?v=7.1)}
-  .tread-still {background-image:url(assets/tread-phone.webp)}
+@media (max-aspect-ratio:7/6) {
+  .wheel-still {background-image:url(assets/wheel-phone.webp?v=8)}
+  .tread-still {background-image:url(assets/tread-phone.webp?v=8);background-size:100% auto}
+  .horizon-still {background-image:url(assets/horizon-phone.webp)}
+  .wheel-live,.wheel-film>* {object-position:50% 45%;background-position:50% 45%}
+  .tread-still {background-position:50% 0}
 }
+.static-word {position:absolute;left:0;right:0}
 @media (prefers-reduced-motion:reduce) {
-  .tread-word {align-self:end;margin-bottom:8svh;font-size:min(13vw,14svh)}
-}
-
-/* Keep the imprint through the reverse move so that the white title
-   cannot flash back as the camera pulls away. */
-@media (prefers-reduced-motion:no-preference) {
-  .stage[data-scene="4"] .tread-word {
-    animation: press-into-tread 3.55s cubic-bezier(.42,0,.29,1) both;
-  }
-}
-@keyframes press-into-tread {
-  0%, 27% {
-    color:#edf1f7;
-    text-shadow:0 .04em .32em #000a;
-    transform:scale(1);
-    opacity:1;
-  }
-  65% {
-    color:#0a0c10;
-    text-shadow:0 -.012em .015em #000,0 .011em .009em #b8cfe262;
-    transform:scale(.962);
-    opacity:1;
-  }
-  81% {
-    color:#07090c;
-    text-shadow:0 -.006em .012em #000,0 .006em .008em #a3b8cd37;
-    transform:scale(.945);
-    opacity:.78;
-  }
-  100% {
-    color:#07090c;
-    text-shadow:0 0 .025em #0000;
-    transform:scale(.92);
-    opacity:0;
-  }
+  .static-word {align-self:end;margin-bottom:8svh;font-size:min(13vw,14svh);opacity:1}
 }
