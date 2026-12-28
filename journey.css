@@ -8,8 +8,8 @@
 /* The address bar may change the visible area. Only the controls use dvh.
    Neither the length of the track nor the camera projection changes with it. */
 .journey {
-  height: 345vh;
-  height: calc(100lvh + 245svh);
+  height: 964vh;
+  height: calc(100lvh + 864svh);
 }
 .stage {
   position: sticky;

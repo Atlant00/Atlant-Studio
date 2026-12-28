@@ -61,77 +61,8 @@ function setupJourney() {
   const end=path.at(-1)[0];
   const film=window.wheelFilm;
   const finance=window.mountFinance($('[data-finance]'));
-  let position, lastTime=0, financeActive, hueOverride=null, hueStart=0, hueFrom=0;
+  let position, filtered, lastTime=0, financeActive, hueOverride=null, hueStart=0, hueFrom=0;
   let navigating=false, navTimer;
-
-  // The wheel and the fingertip select one shot. Their velocity never
-  // changes playback speed and no extra steps are queued during a move.
-  const stops=[0,1,2.2,4.05,5.72,end];
-  const durations=[0,900,1100,1650,1450,1550];
-  let move=null, lastWheel=-500, wheelSign=0;
-  function canMove(dir) {
-    if(simple.matches || navigating || scrollY>range+1 || scrollY<0) return false;
-    return !!move || (dir>0 ? scrollY<range-1 : scrollY>1);
-  }
-  function advance(dir) {
-    if(move) return;
-    const x=end*clamp(scrollY/range);
-    const i=stops.reduce((best,v,j)=>Math.abs(v-x)<Math.abs(stops[best]-x)?j:best,0);
-    const next=Math.min(stops.length-1,Math.max(0,i+dir));
-    const top=Math.round(range*stops[next]/end);
-    // Trim the flat parts of the scrub track at the start of each shot.
-    const edge=dir>0 ? [0,1.27,2.42,4.32,5.97,end] : [0,.77,2.01,3.84,5.50,end];
-    const from=Math.abs(position-stops[i])<.03 ? edge[i] : position;
-    move={from,to:stops[next],top,elapsed:0,duration:durations[Math.max(i,next)]||700};
-    scrollTo({top,behavior:'instant'});
-    lastTime=performance.now();
-    schedule();
-  }
-  let wheelSum=0;
-  addEventListener('wheel',e=>{
-    if(e.ctrlKey || e.metaKey || e.shiftKey || !e.cancelable ||
-      Math.abs(e.deltaX)>Math.abs(e.deltaY) || !e.deltaY || e.target.closest?.('input')) return;
-    const dir=Math.sign(e.deltaY);
-    const now=performance.now();
-    const fresh=now-lastWheel>185 || dir!==wheelSign;
-    lastWheel=now;
-    wheelSign=dir;
-    if(fresh) wheelSum=0;
-    if(!canMove(dir)) {
-      if(!simple.matches && scrollY<=range+1 && !fresh && wheelSum===Infinity) e.preventDefault();
-      return;
-    }
-    e.preventDefault();
-    if(wheelSum===Infinity) return;
-    wheelSum+=Math.abs(e.deltaY)*(e.deltaMode ? 30 : 1);
-    if(wheelSum>=26) {
-      wheelSum=Infinity;
-      advance(dir);
-    }
-  },{passive:false});
-
-  // A short vertical swipe starts exactly one shot. There is no second
-  // correction after native inertia, and pinching/edge navigation remain native.
-  let finger=null;
-  stage.addEventListener('touchstart',e=>{
-    finger=null;
-    if(simple.matches || e.touches.length!==1 || scrollY>range+1) return;
-    const {clientX:x,clientY:y}=e.touches[0];
-    if(x>20 && x<innerWidth-20) finger={x,y,used:false};
-  },{passive:true});
-  stage.addEventListener('touchmove',e=>{
-    if(!finger || e.touches.length!==1 || !e.cancelable) return;
-    const dy=finger.y-e.touches[0].clientY;
-    if(!finger.used && (Math.abs(dy)<Math.abs(finger.x-e.touches[0].clientX) ||
-        !canMove(Math.sign(dy)))) {finger=null;return}
-    e.preventDefault();
-    if(!finger.used && Math.abs(dy)>=32) {
-      finger.used=true;
-      advance(Math.sign(dy));
-    }
-  },{passive:false});
-  stage.addEventListener('touchend',()=>{finger=null},{passive:true});
-  stage.addEventListener('touchcancel',()=>{finger=null},{passive:true});
 
   function camera(x) {
     for(let i=1;i<path.length;i++){
@@ -157,12 +88,11 @@ function setupJourney() {
     const section=document.getElementById(id);
     const behavior=simple.matches ? 'instant' : 'smooth';
     if(id==='featured' && !simple.matches){
-      advance(1);
+      scrollTo({top:range/end,behavior});
       return;
     }
     // Jump links can traverse the whole showcase. Skip video downloads
     // while navigating directly to services, work or contact details.
-    move=null;
     navigating=!simple.matches;
     clearTimeout(navTimer);
     navTimer=setTimeout(endNavigation,1500);
@@ -297,28 +227,26 @@ function setupJourney() {
     }
     const y=Math.max(0,scrollY);
     const target=simple.matches ? 0 : end*clamp(y/range);
-    const dt=Math.max(0,Math.min(64,time-lastTime));
+    // Two low-pass stages give both acceleration and braking a soft edge.
+    // Bound the first step after idle and never catch up in a single frame.
+    const elapsed=time-lastTime;
+    const dt=elapsed>90 ? 16 : Math.max(0,Math.min(34,elapsed));
     lastTime=time;
-    // A scrollbar drag or keyboard navigation takes control immediately.
-    if(move && (simple.matches || Math.abs(y-move.top)>2)) move=null;
-    if(move) {
-      move.elapsed+=dt;
-      const u=clamp(move.elapsed/move.duration);
-      const progress=u*.48+.52*ease(u,0,1);
-      position=move.from+(move.to-move.from)*progress;
-      if(u===1) {position=target;move=null;}
-    } else if(position===undefined || simple.matches || y>range+vh*50 || navigating) {
-      position=target;
+    if(position===undefined || simple.matches || y>range+vh*100 || navigating) {
+      position=filtered=target;
     } else {
-      const delta=target-position;
-      position+=delta*(1-Math.exp(-dt/71));
-      if(Math.abs(target-position)<.001) position=target;
+      const gain=1-Math.exp(-dt/86);
+      filtered+=(target-filtered)*gain;
+      const limit=dt*.002;
+      position+=Math.max(-limit,Math.min(limit,(filtered-position)*gain));
+      if(Math.abs(target-position)<.0002 && Math.abs(target-filtered)<.0002)
+        position=filtered=target;
     }
     const pose=camera(position);
     const shot=pose<.09?0:pose<.292?1:pose<.57?2:pose<.725?3:4;
     if(stage.dataset.scene!==String(shot)) stage.dataset.scene=shot;
     render(pose,time);
-    if(window.finale.render(y,time) || move || position!==target) schedule();
+    if(window.finale.render(y,time) || position!==target || filtered!==target) schedule();
   }
   function schedule(){
     if(!frame && !document.hidden) frame=requestAnimationFrame(tick);
