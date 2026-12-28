@@ -290,27 +290,24 @@
     vec3 backdrop(vec2 uv) {
       vec2 q=(uv*2.-1.-centre)/projection;
       vec3 ray=view*vec3(q,-1.);
-      float v=length(q);
-      vec3 c=vec3(0.);
-      c+=cool*.015*exp(-20.*dot(q-vec2(-.18,.19),q-vec2(-.18,.19)));
-      c+=flame*.008*exp(-17.*dot(q-vec2(.24,-.15),q-vec2(.24,-.15)));
+      float ratio=invSize.y/invSize.x;
+      // The shutter is at the optical centre. Crop the garage to the lens
+      // and project both contact and diffuse shadows on the ground plane.
+      vec2 crop=min(vec2(1.),vec2(ratio/1.777,1.777/ratio));
+      vec2 st=(uv-.5)*vec2(1.,-1.)*crop;
+      float push=smoothstep(.57,1.28,length(camera)-1.);
+      st*=.81+.19*push;
+      vec3 c=texture(workshop,.5+st).rgb*vec3(.85,.90,.98);
       if(ray.y<-.001) {
-        float distance=(-1.-camera.y)/ray.y;
-        vec2 floorUV=camera.xz+distance*ray.xz;
-        vec3 grit=texture(grain,floorUV*.65).rgb;
-        float contact=exp(-dot(floorUV*vec2(1.6,4.),floorUV*vec2(1.6,4.)));
-        vec3 bounce=(cool*.25*exp(-1.4*abs(floorUV.x+.68))
-                  +flame*.52*exp(-1.4*abs(floorUV.x-.88)))*exp(-.26*abs(floorUV.y));
-        bounce*=.48+.92*grit.b*grit.b+.27*texture(grain,floorUV*2.7).r;
-        bounce*=.58+.42*sat(-floorUV.y+.4);
-        vec2 matUV=vec2(dot(floorUV,vec2(.55,-.835)),dot(floorUV,vec2(.835,.55)))/3.7+vec2(.502,.735);
-        vec3 tile=texture(workshop,clamp(matUV,.012,.987)).rgb;
-        float falloff=1.-smoothstep(.34,.51,max(abs(matUV.x-.5),abs(matUV.y-.47)));
-        c=mix(c,tile*cool*(.56+.48*grit.b)+bounce*.48,falloff);
-        c*=1.-.94*contact;
+        vec2 ground=camera.xz+(-1.-camera.y)/ray.y*ray.xz;
+        vec2 g=ground*vec2(1.7,3.8);
+        float contact=exp(-dot(g,g));
+        vec2 b=ground*vec2(.73,1.16);
+        float occlusion=exp(-dot(b,b));
+        float grit=texture(grain,ground*1.7).r;
+        c*= (.94+.12*grit)*(1.-.94*contact)*(1.-.61*occlusion);
       }
-      c*=1.-.7*smoothstep(.22,.85,v);
-      return c+vec3(.006*(texture(grain,gl_FragCoord.xy/128.).r-.5));
+      return c*(1.-.32*dot(q,q));
     }
 
     vec3 rubber(vec3 n,vec3 V,float ao,bool wall) {
@@ -388,10 +385,13 @@
         reflectance*=.47;
         if(r<.068 && P.x>.296) {
           vec2 uv=mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*P.yz;
-          float d=uv.y+.69*uv.x;
-          float logo=strip(uv.x,.017,.002)*strip(d,.033,.001)
-                    *strip(fract(d/.024+.5)-.5,.28,.05);
-          return mix(base+reflectance,flame,logo)*ao;
+          // Signed distance to a rounded lemniscate in hub coordinates.
+          vec2 p=uv.yx/vec2(.028,.026);
+          vec2 l=vec2(abs(p.x)-1.,abs(p.y));
+          float d=l.x<-.5 ? abs(l.y-(1.+l.x)*1.732)*.60 : abs(length(l)-1.);
+          float edge=max(.025,fwidth(d)*.52);
+          float symbol=1.-smoothstep(.15-edge,.15+edge,d);
+          return mix(vec3(.035,.05,.07)+reflectance*.25,vec3(1.,1.,1.),symbol);
         }
       } else if(kind<6.5) {
         float tracks=(.022*sin(r*617.)+.013*sin(r*991.))
@@ -460,8 +460,8 @@
       c.fillText(text,0,0);
       c.restore();
     };
-    line(1024,94,'APEX',124,548,-.21);
-    line(1450,91,'DRIVE',62,212,-.17);
+    line(1024,94,'ATLANT',108,540,-.15);
+    line(1450,91,'SPORT',62,212,-.17);
     line(3072,97,'265 / 35 ZR 19',83,720);
     line(500,78,'SPORT  01',44,271,-.15);
     line(500,119,'RADIAL  •  TUBELESS',26,270);
@@ -542,8 +542,9 @@
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,floor);
       gl.generateMipmap(gl.TEXTURE_2D);
       if(lastT>=0 && lastT<.82)paint(lastT,aspect);
+      if(panel.inert && table.getBoundingClientRect().top<innerHeight)update();
     };
-    floor.src='assets/workshop.webp';
+    floor.src='assets/garage.webp';
     const asphalt=texture('asphalt',2);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,1,1,0,gl.RED,gl.UNSIGNED_BYTE,new Uint8Array([75]));
     const image=new Image();
@@ -564,20 +565,20 @@
       gl.viewport(0,0,w,h);
       gl.clear(gl.DEPTH_BUFFER_BIT);
       const vertical=aspect<=.9;
-      const frame=vertical ? Math.min(.56,.90*aspect) : Math.min(.82,.50*aspect);
+      const frame=Math.min(.655,.82*aspect);
       const lens=2.75;
       const approach=ease(.01,.29,t);
-      const leave=ease(.43,.81,t);
-      const frameMix=approach*(1-leave);
+      const leave=ease(.43,.88,t);
+
       const orbit=ease(.07,.37,t)*(1-ease(.39,.73,t));
-      const yaw=orbit*1.075;
-      const rise=.205*approach+1.4558*ease(.45,.87,t);
+      const yaw=orbit*1.12;
+      const rise=.13*approach+1.45*ease(.50,.89,t);
       const tilt=.44*ease(.55,.75,t)*(1-ease(.75,.95,t));
       const cos=Math.cos(yaw), sin=Math.sin(yaw);
       const cy=Math.cos(rise), sy=Math.sin(rise);
       const d0=.136;
       const d1=Math.sqrt(1+(lens/frame)**2)-1;
-      const d2=Math.min(.59,.704/aspect);
+      const d2=Math.min(.162,.24/aspect);
       const d=1+Math.exp(mix(mix(Math.log(d0),Math.log(d1),approach),Math.log(d2),leave));
       const nz=cos*cy, ny=cos*sy;
       const ca=Math.cos(tilt), sa=Math.sin(tilt);
@@ -587,15 +588,15 @@
       gl.uniformMatrix3fv(u.view,false,matrix);
       gl.uniform3f(u.camera,sin*d,ny*d,nz*d);
       gl.uniform2f(u.projection,lens/aspect,lens);
-      gl.uniform2f(u.centre,vertical?0:.32*frameMix,(vertical?.30:.02)*frameMix);
+      gl.uniform2f(u.centre,0,(vertical?-.048:0)*approach*(1-leave));
       gl.uniform2f(u.invSize,1/w,1/h);
-      gl.uniform1f(u.spin,.31-.43*ease(.01,.48,t)-1.44*ease(.43,1.12,t));
+      gl.uniform1f(u.spin,.45*(1-ease(.01,.37,t))-2.22*ease(.43,1.12,t)+manualSpin);
       gl.uniform1f(u.fill,.41+.59*ease(.05,.24,t));
       gl.uniform1f(u.closeup,1-ease(.025,.185,t));
-      gl.uniform1f(u.morph,ease(.825,1,t));
+      gl.uniform1f(u.morph,ease(.819,.982,t));
       // The next camera travels at ten metres per unit of road progress.
       // Match the exact 2 m asphalt repeat over the 2% overlap of both scenes.
-      gl.uniform1f(u.roll,(.98-t)*5*.2/.22);
+      gl.uniform1f(u.roll,(.98165-t)*5*.218/.22);
       for(const {vao,instances,count} of parts) {
         gl.bindVertexArray(vao);
         gl.uniform1f(u.spacing,TAU/instances);
@@ -607,6 +608,7 @@
     };
   }
 
+  let manualSpin=0;
   let paint=null, attempted=false, lastT=-1, aspect=1, dirty=true;
   let width=0, height=0, scale=1, samples=0, elapsed=0, lastTime=0;
   function size() {
@@ -627,7 +629,7 @@
   function initialize() {
     if(attempted) return;
     attempted=true;
-    const gl=window.lightMode ? null : canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'default'});
+    const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'default'});
     if(!gl) {
       panel.classList.add('wheel-fallback');
       return;
@@ -685,5 +687,45 @@
     attempted=false;
     if(lastT>=0) render(lastT,performance.now());
   });
+  // The small viewer uses the same scene without reserving another WebGL context.
+  const table=document.querySelector('.turntable');
+  const knob=document.querySelector('#spin');
+  const preview=table.querySelector('canvas');
+  const ctx=preview.getContext('2d');
+  let drag, requested;
+  function refreshPreview(){
+    requested=0;
+    initialize();
+    if(!paint) {
+      knob.parentElement.hidden=true;
+      table.style.cursor='default';
+      return;
+    }
+    if(!panel.inert && !window.lightMode) return;
+    if(!width) resize();
+    const w=preview.width=Math.min(1200,Math.round(table.clientWidth*2));
+    const h=preview.height=Math.round(w*table.clientHeight/table.clientWidth);
+    manualSpin=Number(knob.value)*TAU/360;
+    paint(.39,w/h);
+    ctx.drawImage(canvas,0,0,w,h);
+    manualSpin=0;
+    if(!panel.inert && lastT>=0)paint(lastT,aspect);
+    dirty=true;
+  }
+  function update(){
+    if(!requested) requested=requestAnimationFrame(refreshPreview);
+  }
+  new IntersectionObserver(([entry])=>{if(entry.isIntersecting) update()}).observe(table);
+  knob.addEventListener('input',update);
+  table.addEventListener('pointerdown',e=>{
+    drag=[e.clientX,Number(knob.value)];
+    table.setPointerCapture(e.pointerId);
+  });
+  table.addEventListener('pointermove',e=>{
+    if(!drag) return;
+    knob.value=(drag[1]+(e.clientX-drag[0])*1.3+3600)%360;
+    update();
+  });
+  table.onlostpointercapture=()=>drag=null;
   window.wheelScene={prepare,render,resize};
 })();

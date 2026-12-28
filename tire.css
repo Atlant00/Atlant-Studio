@@ -12,7 +12,7 @@
 .world.tire.wheel-fallback::before {
   content: "";
   background: #000 url("assets/wheel-desktop.webp") center / cover no-repeat;
-  transform-origin: 60% 48%;
+  transform-origin: 50% 50%;
   transform: scale(var(--wheel-zoom, 1));
 }
 .world.tire.wheel-fallback canvas {
@@ -20,7 +20,7 @@
 }
 @media (max-aspect-ratio: 9/10) {
   .world.tire.wheel-fallback::before {
-    background: #000 url("assets/wheel-phone.webp") center top / 100% auto no-repeat;
-    transform-origin: 50% 34%;
+    background: #000 url("assets/wheel-phone.webp") center / cover no-repeat;
+    transform-origin: 50% 50%;
   }
 }

@@ -8,8 +8,8 @@
 /* The address bar may change the visible area. Only the controls use dvh.
    Neither the length of the track nor the camera projection changes with it. */
 .journey {
-  height: 750vh;
-  height: calc(100lvh + 650svh);
+  height: 385vh;
+  height: calc(100lvh + 285svh);
 }
 .stage {
   position: sticky;
@@ -486,7 +486,7 @@
   .controls {justify-content:flex-end;bottom:var(--bottom)}
 }
 @media(prefers-reduced-motion:no-preference) {
-  .journey + #studio {margin-top:-80svh}
+  .journey + #studio {margin-top:-98svh}
 }
 .graph {
   -webkit-mask-image:linear-gradient(to right,#000 30%,transparent 55%);

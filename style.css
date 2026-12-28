@@ -92,8 +92,8 @@ nav {
   transform:translateX(-50%);
   color:#c3c6cc;
 }
-nav a {position:relative; padding-block:12px}
-nav a::after {
+nav button {position:relative; padding-block:12px}
+nav button::after {
   content:"";
   height:1px;
   background:currentColor;
@@ -102,8 +102,8 @@ nav a::after {
   transform:scaleX(0);
   transition:transform .28s;
 }
-nav a:hover,nav [aria-current] {color:white}
-nav a:hover::after,nav [aria-current]::after {transform:scaleX(1)}
+nav button:hover,nav [aria-current] {color:white}
+nav button:hover::after,nav [aria-current]::after {transform:scaleX(1)}
 .pill,.round,.modes {
   border:1px solid #ffffff42;
   border-radius:99px;
@@ -165,7 +165,7 @@ nav a:hover::after,nav [aria-current]::after {transform:scaleX(1)}
     padding:10px;
     box-shadow:0 10px 40px #000b;
   }
-  nav a {padding:14px}
+  nav button {padding:14px}
 }
 @media (max-width:650px) {
   .wrap {width:90%}

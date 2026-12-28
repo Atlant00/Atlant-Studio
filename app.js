@@ -2,8 +2,6 @@ const $ = (selector) => document.querySelector(selector);
 const arrow =
   '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
 document.querySelectorAll('[data-arrow]').forEach((i) => (i.innerHTML = arrow));
-const catalog = $('.catalog');
-if (catalog) document.querySelector('#links a').setAttribute('aria-current', 'page');
 const menu = $('.menu');
 function toggleMenu(open) {
   menu.setAttribute('aria-expanded', open);
@@ -12,7 +10,7 @@ function toggleMenu(open) {
 menu.onclick = () => {
   const open = menu.getAttribute('aria-expanded') === 'false';
   toggleMenu(open);
-  if (open) $('#links a').focus({ preventScroll: true });
+  if (open) $('#links button').focus({ preventScroll: true });
 };
 document.addEventListener('click', (e) => {
   if (!menu.contains(e.target)) toggleMenu(false);
@@ -23,86 +21,14 @@ document.addEventListener('keydown', (e) => {
     menu.focus();
   }
 });
-const dialog = $('#showcase');
-const types = { Игры: 'Игра', Сайты: 'Сайт', Приложения: 'Приложение' };
-function render(items) {
-  $('.cards').replaceChildren(
-    ...items.map((p) => {
-      const id = p.id;
-      const card = document.createElement('article');
-      card.className = 'card';
-      const custom = p.category === 'Приложения' && /^atlant-/i.test(id);
-
-      const src = custom ? 'assets/' + id.slice(7).toLowerCase() + '.svg' : 'assets/' + id + '.webp';
-      card.innerHTML =
-        '<span class="visual ' +
-        id +
-        '"><img loading="lazy" src="' +
-        src +
-        '" alt=""></span><span class="caption"><strong>' +
-        p.name +
-        '</strong><small>' +
-        types[p.category] + (p.id === 'coffee' ? ' · HTML / CSS' : ' · HTML / CSS / JavaScript') +
-        '</small></span><i>' +
-        arrow +
-        '</i>';
-      const button = document.createElement('button');
-      button.className = 'open-work';
-      button.append(...card.childNodes);
-      button.onclick = () => showProject(p);
-      const description = document.createElement('p');
-      description.textContent = p.description;
-      const link = document.createElement('a');
-      link.href = p.url;
-      link.target = '_blank';
-      link.rel = 'noopener';
-      link.textContent = 'Открыть проект ↗';
-      card.append(button, description, link);
-      return card;
-    }),
-  );
-}
-if (catalog) {
-  const current = new URL(location.href);
-  const chosen = current.searchParams.get('project');
-  const match = projects.find((p) => p.id === chosen);
-  if (match) queueMicrotask(()=>showProject(match));
-  $('sup').textContent = projects.length;
-  ['Все', ...new Set(projects.map((p) => p.category))].forEach((label, i) => {
-    const b = document.createElement('button');
-    b.textContent = label;
-    b.className = 'pill';
-    b.onclick = () => {
-      for (const other of $('.filters').children) other.setAttribute('aria-pressed', other === b);
-      window.visibleWorks=i ? projects.filter((p) => p.category===label) : projects;
-      render(window.visibleWorks);
-      $('sup').textContent=window.visibleWorks.length;
-    };
-    $('.filters').append(b);
-    if (!i) b.click();
-  });
-  document.querySelectorAll('.modes button').forEach(
-    (b, i) =>
-      (b.onclick = () => {
-        $('.cards').classList.toggle('list', !!i);
-        for (const other of $('.modes').children) other.setAttribute('aria-pressed', other === b);
-      }),
-  );
-} else {
-  document.querySelectorAll('.details').forEach(button => {
-    button.onclick = () => showProject(projects.find(p => p.id === button.dataset.project));
-  });
-  render(['ATLANT-Finance','SONIQ','APEX-Drive','ELIA-Dental','ATLANT-Tasks','ATLANT-Workout','ATLANT-CRM','coffee'].map(id=>projects.find(p=>p.id===id)));
-  setupJourney();
-}
+setupJourney();
 
 function setupJourney() {
   const stage = $('.stage'), journey = $('.journey');
   const hero = $('.hero'), money = $('.money'), audio = $('.audio'), tire = $('.tire'), road = $('.highway');
-  const rail = $('.rail'), lead = $('.lead'), scene = $('.scene'), controls = $('.controls');
+  const lead = $('.lead'), scene = $('.scene'), controls = $('.controls');
   const phone = $('.phone-shell'), atmosphere = $('#studio'), colorName = $('.swatches b'), light = $('.finance-atmosphere'), graph = $('.graph');
-  const financeStory = $('.money .story'), soundStory = $('.audio .story'), tireStory = $('.tire .story');
-  const stops = [...document.querySelectorAll('.stops button')];
+  const financeStory = $('.money .story'), soundStory = $('.audio .story');
   const colors = [...document.querySelectorAll('.swatches button')];
   const simple = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = x => Math.min(1, Math.max(0, x));
@@ -123,7 +49,7 @@ function setupJourney() {
   $('.prev').onclick = () => change(-1);
   $('.next').onclick = () => change(1);
 
-  let range = 1, top = 0, portrait, y = 0, frame = 0, last = 0, active = -1, swatch = -1;
+  let range = 1, top = 0, portrait, y = 0, frame = 0, last = 0, swatch = -1;
   let phoneX, phoneY, vh, vw, footerDirty=true;
   const idle = fn => {
     if (window.requestIdleCallback) requestIdleCallback(fn, {timeout: 600});
@@ -136,31 +62,111 @@ function setupJourney() {
       preheated=1;
       idle(()=>window.soniqScene?.prepare());
     }
-    if (preheated < 2 && t > .29) {
+    if (preheated < 2 && t > .201) {
       preheated=2;
       idle(()=>window.wheelScene?.prepare());
     }
-    if (preheated < 3 && t > .48) {
+    if (preheated < 3 && t > .345) {
       preheated=3;
       idle(()=>window.autobahn?.prepare());
     }
   }
   let previousT = -1, manual = 0, resized = true;
-  const targets = [.158,.361,.652];
-  const tones = [.361,.441,.514];
+  // One short wheel gesture advances to a composed shot. Touch keeps native
+  // momentum and settles only after the finger and the browser have stopped.
+  const shots = [0, .158, .366, .655, .883, 1];
+  let travel, settled = 0, lastWheel = 0, wheelDirection = 0, pending = 0;
+  let finger = null, touchStart = 0, settleTimer;
+  const nearest = t => shots.reduce((best, x, i) =>
+    Math.abs(t-x) < Math.abs(t-shots[best]) ? i : best, 0);
   function seek(t) {
-    window.scrollTo({top:top+range*t, behavior:simple.matches?'instant':'smooth'});
+    const start = scrollY;
+    const end = Math.round(top + range*t);
+    const long = t === .883 || (t === .655 && start > end);
+    const duration = Math.max(260, Math.min(1, Math.abs(end-start)/(range*.12)) *
+      (long ? 1480 : t===.655 || t===1 ? 1080 : 810));
+    travel = {start, end, duration, since: performance.now()};
+    settled = nearest(t);
+    schedule();
   }
-  stops.forEach((b,i)=> b.onclick=()=>seek(targets[i]));
+  function advance(dir) {
+    const from = travel ? settled : nearest((scrollY-top)/range);
+    const next = Math.max(0, Math.min(shots.length-1,from + dir));
+    if (from !== next) seek(shots[next]);
+  }
+  addEventListener('wheel', e=>{
+    if (simple.matches || e.ctrlKey || e.metaKey || Math.abs(e.deltaX)>Math.abs(e.deltaY) ||
+      !e.deltaY || e.target.closest('input') || !e.cancelable) return;
+    const dir = Math.sign(e.deltaY);
+    const pos = (scrollY-top)/range;
+    if (pos > 1.001 || (pos>=.999 && dir>0) || (pos<=0 && dir<0)) return;
+    e.preventDefault();
+    const now=performance.now();
+    const fresh=now-lastWheel>150 || wheelDirection!==dir;
+    lastWheel=now;
+    if (fresh) pending=0;
+    if (travel && dir===wheelDirection && now-travel.since<travel.duration*.73) return;
+    if (!fresh && pending===Infinity) return;
+    wheelDirection=dir;
+    pending+=Math.abs(e.deltaY)*(e.deltaMode ? 30 : 1);
+    if(pending>=7) {
+      pending=Infinity;
+      advance(dir);
+    }
+  },{passive:false});
+  addEventListener('touchstart', e=>{
+    travel=null;
+    clearTimeout(settleTimer);
+    touchStart=scrollY;
+    finishTouch=false;
+    finger=e.touches.length===1 && !simple.matches && scrollY<=top+range+1 ? e.touches[0].clientY : null;
+  },{passive:true});
+  let finishTouch=false;
+  function settle() {
+    clearTimeout(settleTimer);
+    if (!finishTouch || travel || simple.matches) return;
+    settleTimer=setTimeout(()=>{
+      finishTouch=false;
+      if (scrollY>top+range+1 || travel) return;
+      const dir = Math.sign(scrollY-touchStart);
+      const origin=nearest((touchStart-top)/range);
+      let destination=nearest((scrollY-top)/range);
+      if (destination===origin && Math.abs(scrollY-touchStart)>14)
+        destination=Math.max(0,Math.min(shots.length-1,origin+dir));
+      seek(shots[destination]);
+    },95);
+  }
+  addEventListener('touchend', e=>{
+    finishTouch=finger!==null && Math.abs(finger-e.changedTouches[0].clientY)>12;
+    finger=null;
+    settle();
+  },{passive:true});
+  addEventListener('touchcancel',()=>{finger=null;finishTouch=false});
+  addEventListener('scroll',settle,{passive:true});
+  addEventListener('keydown', e=>{
+    if (simple.matches || e.target.closest('button,input,summary,a') || e.altKey || e.metaKey || e.ctrlKey) return;
+    const dir = ['PageDown','ArrowDown',' '].includes(e.key) ? 1 :
+      ['PageUp','ArrowUp'].includes(e.key) ? -1 : 0;
+    if (!dir || scrollY>top+range+1 || (dir>0 && scrollY>=top+range-1)) return;
+    e.preventDefault();
+    if (!e.repeat) advance(dir);
+  });
+  document.querySelectorAll('[data-go]').forEach(button=>button.onclick=()=>{
+    travel=null;
+    finishTouch=false;
+    const id=button.dataset.go;
+    if (id==='featured' && !simple.matches) return seek(shots[1]);
+    const section=document.getElementById(id);
+    section.scrollIntoView({behavior:'instant',block:'start'});
+    if (id!=='top') {
+      section.tabIndex=-1;
+      section.focus({preventScroll:true});
+    }
+  });
   colors.forEach((b,i)=> b.onclick=()=>{
     if (simple.matches) { manual=i; previousT=-1; schedule(); }
-    else seek(tones[i]);
+    else seek([.366,.441,.509][i]);
   });
-  for (const a of document.querySelectorAll('a[href="#featured"]')) a.onclick=e=>{
-    if (simple.matches || e.metaKey || e.ctrlKey || e.shiftKey) return;
-    e.preventDefault();
-    seek(targets[0]);
-  };
 
   function show(node, alpha, enabled) {
     const visible = alpha > 0;
@@ -184,16 +190,11 @@ function setupJourney() {
     const exit = still?0:ease(t,.196,.329);
     const swap = still?0:ease(t,.248,.322);
     const zoom = still?0:ease(t,.518,.611);
-    const rubber = still?0:ease(t,.58,.612);
-    const wheelT = still ? .34 : map(t,.584,.784);
+    const rubber = still?0:ease(t,.55,.611);
+    const wheelT = still ? .34 : map(t,.566,.784);
     const roadT = still ? .41 : map(t,.78,1);
     const asphalt = still?0:ease(t,.780,.784);
     const fade = still?0:ease(roadT,.852,1);
-    const index = t<.307 ? 0 : t<.59 ? 1 : 2;
-    if (index!==active) {
-      stage.dataset.index = active = index;
-      stops.forEach((b,i)=>b.setAttribute('aria-pressed', i===index));
-    }
     show(hero,1-exitHero,exitHero<.62);
     window.chromeLoop?.progress(exitHero);
     if(exitHero<1) {
@@ -245,18 +246,20 @@ function setupJourney() {
     show(tire,still?1:(asphalt<1?rubber:0),still || (wheelT>.14 && wheelT<.56));
     if (still || (rubber>0&&asphalt<1)) {
       window.wheelScene?.render(wheelT,time);
-      const textIn=ease(wheelT,.115,.239), textOut=ease(wheelT,.415,.576);
-      story(tireStory,textIn*(1-textOut),6*(1-textIn)-7*textOut);
     }
     show(road,still?1:asphalt*(1-fade),still || (asphalt>.5&&fade<.8));
     if (still || (asphalt>0&&fade<1)) window.autobahn?.render(roadT,time);
-    const railOpacity = ease(t,.084,.127) * (1-ease(t,.523,.56)) +
-      ease(wheelT,.16,.245)*(1-ease(wheelT,.413,.55));
-    show(rail,still?0:railOpacity,!still && railOpacity>.4);
     atmosphere.style.opacity=still ? 1 : ease(roadT,.83,.998);
   }
   function tick(time) {
     frame=0;
+    const moving = !!travel;
+    if (travel) {
+      const {start,end,since,duration}=travel;
+      const phase=clamp((time-since)/duration);
+      scrollTo({top:start+(end-start)*(.5-.5*Math.cos(Math.PI*phase)),behavior:'instant'});
+      if (phase>=1) travel=null;
+    }
     const target=Math.max(0,scrollY);
     const dt=last?Math.min(80,time-last):16;
     last=time;
@@ -265,7 +268,7 @@ function setupJourney() {
       top=journey.getBoundingClientRect().top+scrollY;
       portrait=matchMedia('(max-aspect-ratio:9/10)').matches;
       vw=stage.clientWidth/100;
-      vh=range/650;
+      vh=stage.clientHeight/100;
       phoneX=stage.clientWidth*.5-phone.offsetLeft;
       phoneY=money.clientHeight*.47-phone.offsetTop;
       window.soniqScene?.resize();
@@ -280,13 +283,13 @@ function setupJourney() {
       window.finale?.resize();
       footerDirty=false;
     }
-    // Time-based damping, independent of display refresh. No wheel/touch interception.
+    // Dampen native scrolling only. Programmatic shots already have easing.
     const delta=target-y;
-    if (simple.matches || Math.abs(delta)<.3 || Math.abs(delta)>range*.245) y=target;
-    else y+=delta*(1-Math.exp(-dt/46));
+    if (moving || simple.matches || Math.abs(delta)<.3 || Math.abs(delta)>range*.245) y=target;
+    else y+=delta*(1-Math.exp(-dt/78));
     render(simple.matches ? 0 : clamp((y-top)/range),time);
     window.finale?.render(y,time);
-    if(y!==target) schedule();
+    if(y!==target || travel) schedule();
     else last=0;
   }
   function schedule() {
@@ -294,7 +297,7 @@ function setupJourney() {
   }
   function resize() {resized=true; schedule()}
   new ResizeObserver(resize).observe(journey);
-  new ResizeObserver(resize).observe(document.body);
+  new ResizeObserver(()=>{footerDirty=true; schedule()}).observe(document.body);
   addEventListener('scroll',schedule,{passive:true});
   // Expanding Safari toolbars fire resize without changing the stable stage.
   // Leave the WebGL buffers intact unless the actual scene dimensions change.
@@ -305,5 +308,5 @@ function setupJourney() {
   simple.addEventListener('change',resize);
   document.fonts.ready.then(resize);
   tick(performance.now());
-  if (location.hash==='#featured' && !simple.matches) seek(targets[0]);
+  if (location.hash==='#featured' && !simple.matches) seek(shots[1]);
 }
