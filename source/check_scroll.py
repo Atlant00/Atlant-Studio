@@ -42,13 +42,29 @@ def check(page):
     assert page.evaluate("Number(document.querySelector('.hero').style.opacity) > .25")
     pose(page, 1)
     page.wait_for_function("document.querySelector('.stage').dataset.scene==='1'")
+    # A small additional scroll inside the readable phone pose must
+    # actually move the phone, without advancing to the next scene.
+    page.wait_for_timeout(900)
+    phone=page.locator('.phone-shell')
+    before=phone.evaluate('el=>el.style.transform')
+    pose(page, 1.1)
+    page.wait_for_function("before=>document.querySelector('.phone-shell').style.transform!==before",arg=before)
+    assert page.locator('.stage').get_attribute('data-scene')=='1'
     pose(page, 2.1)
     page.wait_for_function("""document.querySelector('.audio').style.opacity==='1' &&
         document.querySelector('.audio .story').style.opacity==='1'""")
     page.locator('.swatches button').nth(1).click()
     page.wait_for_function("document.querySelector('.swatches b').textContent==='Blue'")
     check_shot(page, 3.54, 'reveal', 39)
+    # The expensive live lighting pass must not start mid-scroll.
+    page.evaluate("""()=>{
+      window.lightStarts=0;
+      const lights=window.wheelLights;
+      const start=lights.show;
+      lights.show=()=>{window.lightStarts++;start()};
+    }""")
     check_shot(page, 4.72, 'detail', 32)
+    assert page.evaluate('window.lightStarts')==0
     check_shot(page, 5.7, 'roll', 14)
     check_shot(page, 6.42, 'roll', 38)
     check_shot(page, 6.6, 'roll', 47)

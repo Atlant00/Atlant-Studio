@@ -302,6 +302,7 @@
 
 .audio {background:#c9cfd9;color:#0c1016}
 .soundscape {overflow:hidden;pointer-events:none}
+.audio:not([inert]) .soundscape {will-change:transform}
 .finish {background:var(--sky);overflow:hidden}
 .ice {--sky:#c5cbd5}
 .blue {--sky:#138ee6;opacity:0}

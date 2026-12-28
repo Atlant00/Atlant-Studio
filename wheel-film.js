@@ -114,7 +114,6 @@
   function render(t,still,navigating) {
     lastPose=t;
     skip=navigating;
-    lighting(!still && !navigating && t===.655);
     if(still || t<=.566 || t===.655) {
       select(null);
       full.style.transform='none';
@@ -152,5 +151,5 @@
     render(lastPose,reduced.matches,skip);
   }
   for(const query of [phone,high,reduced]) query.addEventListener('change',reset);
-  window.wheelFilm={prepare,render};
+  window.wheelFilm={prepare,render,lighting};
 })();

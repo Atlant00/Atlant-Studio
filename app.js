@@ -51,28 +51,31 @@ function setupJourney() {
 
   let range=1, portrait, frame=0, swatch=-1, phoneX, phoneY, vh, vw;
   let resized=true, footerDirty=true, previousT=-1, manual=0;
-  // The document owns wheel, touch and keyboard scrolling. These positions
-  // are camera keyframes, not scroll stops. Flat segments keep the copy readable.
+  // The phone and headphones already ease each transform. Giving them a
+  // second ease here would leave a dead zone followed by a burst of motion.
+  // Optional slopes join the colour sweep to the first wheel frame.
   const path=[
-    [0,0],[.77,.158],[1.27,.158],[2.01,.366],[2.42,.366],
-    [2.98,.566],[3.84,.655],[4.32,.655],[5.28,.746],
+    [0,0,.171],[2.25,.385,.171],[2.98,.566,.1035],
+    [3.84,.655],[4.32,.655],[5.28,.746],
     [5.50,.763],[5.97,.763],[7.20,.846]
   ];
   const end=path.at(-1)[0];
   const film=window.wheelFilm;
   const finance=window.mountFinance($('[data-finance]'));
-  let position, filtered, lastTime=0, financeActive, hueOverride=null, hueStart=0, hueFrom=0;
+  let position, filtered, lastTime=0, financeActive;
+  let hueOverride=null, hueStart=0, hueFrom=0, visibleHue=0;
   let navigating=false, navTimer;
 
   function camera(x) {
     for(let i=1;i<path.length;i++){
-      const [to,b]=path[i];
+      const [to,b,outgoing]=path[i];
       if(x>to) continue;
-      const [from,a]=path[i-1];
+      const [from,a,incoming]=path[i-1];
       const u=map(x,from,to);
-      // The footage already contains eased camera motion.
-      const progress=b<=.566 ? u*u*(3-2*u) : u;
-      return a+(b-a)*progress;
+      if(outgoing===undefined) return a+(b-a)*u;
+      // Cubic Hermite interpolation with matching speed at each join.
+      const tangent=(1-u)*incoming-u*outgoing;
+      return a+(b-a)*u*u*(3-2*u)+(to-from)*u*(1-u)*tangent;
     }
     return path.at(-1)[1];
   }
@@ -108,7 +111,7 @@ function setupJourney() {
   addEventListener('scrollend',endNavigation,{passive:true});
   colors.forEach((b,i)=> b.onclick=()=>{
     manual=i;
-    hueFrom=Math.max(swatch,0);
+    hueFrom=visibleHue;
     hueOverride=i;
     hueStart=performance.now();
     previousT=-1;
@@ -164,7 +167,8 @@ function setupJourney() {
       const arc=Math.sin(exit*Math.PI);
       const x=(portrait?88:106)*(1-Math.cos(exit*Math.PI*.5));
       const turn=54*exit;
-      const z=arc*14-18*(1-enter)-exit*18;
+      const approach=still?1:ease(t,.086,.211);
+      const z=arc*14-18*(1-enter)-exit*18-4*(1-approach);
       const lift=(1-enter)*48-arc*13+exit*5;
       // WebKit can flatten the live screen into a mirrored layer during a turn.
       // Test the plane normal against the perspective eye, including the lateral arc.
@@ -182,12 +186,14 @@ function setupJourney() {
       financeStory.querySelector('.word').style.transform='translate3d('+textOut*16+'vw,0,0) rotate('+textOut*6+'deg) scale('+(1-.16*textOut)+')';
     }
 
-    show(audio,still?1:(t>.248&&t<.613?swap:0), still || (t>.307&&t<.546));
-    if (still || (t>.22&&t<.62)) {
+    const audioVisible=still || (t>.248 && rubber<1);
+    show(audio,still?1:audioVisible?swap:0, still || (t>.307&&t<.546));
+    if (audioVisible) {
       const sweep=ease(t,.387,.431)+ease(t,.456,.501);
       const selected=hueFrom+(manual-hueFrom)*ease(time,hueStart,hueStart+350);
       const weight=hueOverride===null?0:ease(t,.295,.355)*(1-ease(t,.435,.521));
       const hue=still?manual:sweep+(selected-sweep)*weight;
+      visibleHue=hue;
       const color=Math.round(hue);
       if (color!==swatch) {
         swatch=color;
@@ -243,10 +249,20 @@ function setupJourney() {
         position=filtered=target;
     }
     const pose=camera(position);
+    // A small lens move keeps the framing continuous during the two
+    // readable stills. Only run the live light pass once scrolling settles.
+    const settled=position===target && filtered===target;
+    film.lighting(settled && pose===.655 && !navigating && !simple.matches);
+    if(pose>.56 || tire.style.transform) {
+      const garage=ease(position,3.06,3.78)*(1-ease(position,3.78,4.32));
+      const tread=ease(position,5.32,6.03);
+      const zoom=.044*garage+.038*tread;
+      tire.style.transform=zoom ? 'scale('+(1+zoom)+')' : '';
+    }
     const shot=pose<.09?0:pose<.292?1:pose<.57?2:pose<.725?3:4;
     if(stage.dataset.scene!==String(shot)) stage.dataset.scene=shot;
     render(pose,time);
-    if(window.finale.render(y,time) || position!==target || filtered!==target) schedule();
+    if(window.finale.render(y,time) || !settled) schedule();
   }
   function schedule(){
     if(!frame && !document.hidden) frame=requestAnimationFrame(tick);

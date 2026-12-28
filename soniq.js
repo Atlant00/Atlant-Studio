@@ -29,7 +29,9 @@
     const mag=(.93+.07*arrival)*(1+zoom*2.7);
     box.style.transform='translate3d('+x*100+'%,'+y*100+'%,0) rotate('+(-12*(1-arrival)-2.9*wave-13*zoom)+'deg) scale('+mag+')';
     box.parentElement.style.color=hue>(portrait?.68:1.28)?'white':'#0a111c';
-    plates[1].style.opacity=Math.min(hue,1);
+    // A fully opaque finish covers the previous plate including its mask.
+    plates[0].style.opacity=hue<1?1:0;
+    plates[1].style.opacity=hue<2?Math.min(hue,1):0;
     plates[2].style.opacity=Math.max(hue-1,0);
   }
   window.soniqScene={render,resize};
