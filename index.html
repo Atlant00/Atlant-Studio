@@ -3,12 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Atlant Studio — сайты, приложения и игры</title>
+    <title>ATLANT Studio — дизайн и разработка сайтов и приложений</title>
     <meta
       name="description"
       content="Портфолио Atlant Studio. Сайты, приложения и игры с интерактивными демонстрациями. Смотрите проекты, запускайте демо и связывайтесь со студией."
     />
-    <meta property="og:title" content="Atlant Studio — сайты, приложения и игры" />
+    <meta property="og:title" content="ATLANT Studio — дизайн и разработка сайтов и приложений" />
     <link rel="canonical" href="https://atlant00.github.io/Atlant-Studio/" />
     <meta property="og:url" content="https://atlant00.github.io/Atlant-Studio/" />
     <meta property="og:image" content="https://atlant00.github.io/Atlant-Studio/share.jpg" />
@@ -22,28 +22,50 @@
       property="og:description"
       content="Сайты для бизнеса, приложения и игры. Смотрите проекты Atlant Studio и запускайте демо."
     />
-    <meta name="theme-color" content="#030305" />
+    <meta name="theme-color" content="#050608" />
     <link rel="icon" href="icon.png" />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="journey.css" />
+    <link rel="stylesheet" href="tire.css" />
+    <link rel="stylesheet" href="road.css" />
     <link rel="stylesheet" href="showcase.css">
+    <link rel="stylesheet" href="finale.css" />
     <link rel="stylesheet" href="finance.css">
     <link rel="stylesheet" href="demos.css">
+    <link rel="preload" href="manrope-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <script defer src="projects.js"></script>
     <script defer src="finance.js"></script>
     <script defer src="demos.js"></script>
     <script defer src="showcase.js"></script>
+    <script defer src="road.js"></script>
+    <script defer src="tire.js"></script>
+    <script defer src="soniq.js"></script>
+    <script defer src="finale.js"></script>
     <script defer src="app.js"></script>
     <script defer src="crystal.js"></script>
   </head>
-  <body id="top">
+  <body id="top" class="home">
+    <noscript><style>
+      .menu,.slides,.controls,.swatches,.details,.rail,[data-configure],.lead .pill,.handset{display:none!important}
+      .journey,.stage,.world{height:auto;position:relative;visibility:visible;opacity:1}
+      .world{min-height:100vh}
+      .money{background:url(assets/finance-hd.webp) 24% center / auto 60% no-repeat}
+      .tire{background:#121316 url(assets/APEX-Drive.webp) center / cover}
+      .highway{display:none}
+      @media(max-aspect-ratio:9/10){.money{background-position:50% 10%;background-size:auto 50%}}
+    </style></noscript>
     <header class="wrap">
-      <a class="brand" href="index.html"
-        ><img src="logo.webp" width="52" height="52" alt="" />Atlant Studio</a
-      >
-      <nav id="links">
-        <a href="index.html">Главная</a><a href="projects.html">Проекты</a><a href="#studio">О студии</a>
+      <a class="brand" href="#top" aria-label="Atlant Studio — Главная">
+        <svg viewBox="0 0 52 26" width="52" height="26" fill="none" stroke="currentColor" stroke-width="5.3" aria-hidden="true">
+          <path d="M26 13C20 7 17.5 3 12.6 3a10 10 0 1 0 0 20C21 23 30 3 39.4 3a10 10 0 1 1 0 20c-5.3 0-9.2-5.8-13.4-10Z"/>
+        </svg>
+        <span>ATLANT <b>Studio</b></span>
+      </a>
+      <nav id="links" aria-label="Основная навигация">
+        <a href="projects.html">Проекты</a>
+        <a href="#studio">О студии</a>
+        <a href="#offer">Услуги</a>
       </nav>
       <a class="contact pill" href="#contact">Связаться <i data-arrow></i></a>
       <button class="menu round" aria-label="Меню" aria-controls="links" aria-expanded="false">
@@ -51,134 +73,176 @@
       </button>
     </header>
     <main>
-      <section class="hero" aria-label="Atlant Studio">
-        <div class="scene" aria-hidden="true">
-          <canvas></canvas><img class="gem" src="chrome.webp" alt="" fetchpriority="high" />
-          <div id="shards"></div>
-        </div>
-        <div class="wrap lead">
-          <h1>ATLANT<br />STUDIO</h1>
-          <p><strong>Создаём первое впечатление.</strong><br />Сайты для бизнеса, приложения и игры.</p>
-          <a class="primary pill" href="#featured">Смотреть проекты <i data-arrow class="down"></i></a>
-        </div>
-        <div class="controls wrap">
-          <a class="scroll" href="#featured"><i data-arrow class="down"></i> Листайте вниз</a>
-          <div class="slides" role="group" aria-label="Фон обложки">
-            <span class="counter" aria-live="polite">01<span class="sr"> Хром</span></span
-            ><span class="meter"></span>03
-            <button class="round prev" aria-label="Предыдущий фон"><i data-arrow></i></button
-            ><button class="round next" aria-label="Следующий фон"><i data-arrow></i></button>
+      <div class="journey">
+        <div class="stage">
+          <section class="world hero" aria-label="ATLANT Studio">
+            <div class="scene" aria-hidden="true">
+              <div id="shards"><img class="gem" src="chrome.webp" alt="" fetchpriority="high"></div>
+            </div>
+            <div class="wrap lead">
+              <h1>ATLANT<br>STUDIO</h1>
+              <p>Дизайн и разработка сайтов<br>и приложений</p>
+              <a class="primary pill" href="#featured">Смотреть проекты <i data-arrow class="down"></i></a>
+            </div>
+            <div class="controls wrap">
+              <a class="scroll" href="#featured">
+                <svg width="20" height="28" viewBox="0 0 20 28" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true">
+                  <rect x="1.5" y="1" width="17" height="26" rx="8.5"/><path d="M10 7v5" stroke-linecap="round"/>
+                </svg>Листайте вниз
+              </a>
+              <div class="slides" role="group" aria-label="Материал бесконечности">
+                <span class="counter" aria-live="polite">01<span class="sr"> Жидкий хром</span></span>
+                <span class="meter"></span>03
+                <button class="round prev" aria-label="Предыдущий материал"><i data-arrow></i></button>
+                <button class="round next" aria-label="Следующий материал"><i data-arrow></i></button>
+              </div>
+            </div>
+          </section>
+          <section class="world money" id="featured" aria-label="ATLANT Finance">
+            <div class="finance-atmosphere"></div>
+            <svg class="graph" viewBox="0 0 1200 360" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="tape" x2="1" y2=".1">
+                  <stop stop-color="#bffbff"/><stop offset=".5" stop-color="#95c7ff" stop-opacity=".68"/>
+                  <stop offset="1" stop-color="#b2ecff" stop-opacity=".06"/>
+                </linearGradient>
+              </defs>
+              <path pathLength="1" d="M-5 320 Q80 100 180 214 T375 155 T550 90 C655 180 672 323 845 240 S1030 35 1210 15"/>
+            </svg>
+            <div class="handset">
+              <div class="phone-shell">
+                <div class="phone-back" aria-hidden="true">
+                  <span class="cameras"><i></i><i></i><i></i></span>
+                  <img src="logo.webp" width="84" height="84" alt="">
+                </div>
+                <div class="phone-edge" aria-hidden="true"></div>
+                <div class="phone-edge opposite" aria-hidden="true"></div>
+                <div class="phone-face"><div data-finance></div></div>
+              </div>
+            </div>
+            <div class="wrap story">
+              <h2><span>01</span> ATLANT Finance</h2>
+              <p class="word">БОЛЬШЕ<span>.</span></p>
+              <p class="description">Личный бюджет, расходы и цели<br>в одном приложении.</p>
+              <button class="details pill" data-project="ATLANT-Finance">Смотреть демо <i data-arrow></i></button>
+            </div>
+          </section>
+          <section class="world audio" aria-label="SONIQ">
+            <div class="soundscape" aria-hidden="true">
+              <div class="finish ice"><img decoding="async" src="assets/soniq1.webp" alt=""></div>
+              <div class="finish blue"><img decoding="async" src="assets/soniq2.webp" alt=""></div>
+              <div class="finish obsidian"><img decoding="async" src="assets/SONIQ.webp" alt=""></div>
+              <canvas></canvas>
+            </div>
+            <div class="wrap story">
+              <h2><span>02</span> SONIQ</h2>
+              <p class="word">ЧЕМ<span>.</span></p>
+              <p class="description">PULSE X &nbsp;/&nbsp; Беспроводные наушники</p>
+              <div class="swatches" role="group" aria-label="Цвет наушников">
+                <button aria-label="Лёд" aria-pressed="true"></button>
+                <button aria-label="Синий" aria-pressed="false"></button>
+                <button aria-label="Обсидиан" aria-pressed="false"></button>
+                <b aria-live="polite">White / Ice</b>
+              </div>
+              <button class="details pill" data-project="SONIQ">Смотреть демо <i data-arrow></i></button>
+            </div>
+          </section>
+          <section class="world tire" aria-label="Шиномонтаж">
+            <canvas aria-hidden="true"></canvas>
+            <div class="wrap story">
+              <h2><span>03</span> Шиномонтаж</h2>
+              <p class="apex-name">APEX <em>Drive</em></p>
+              <button class="details pill" data-project="APEX-Drive">Смотреть демо <i data-arrow></i></button>
+            </div>
+          </section>
+          <section class="world highway" aria-label="Автобан">
+            <p class="sr">КАЖЕТСЯ.</p>
+            <canvas aria-hidden="true"></canvas>
+          </section>
+          <div class="rail wrap">
+            <div class="stops" role="group" aria-label="Перейти к проекту">
+              <button>Finance</button><button>SONIQ</button><button>APEX Drive</button>
+            </div>
+            <a href="projects.html">Все проекты <i data-arrow></i></a>
           </div>
         </div>
-      </section>
-      <section id="featured">
-        <div class="wrap work heading">
-          <h2>Избранные проекты</h2>
-          <a href="projects.html">Все проекты <i data-arrow></i></a>
+      </div>
+      <section id="studio" aria-labelledby="studio-headline">
+        <div class="wrap studio-intro">
+          <span>О студии</span>
+          <h2 id="studio-headline">Мы создаём то, <br />что запоминают</h2>
+          <p>Сайты, приложения и цифровые продукты. Продумываем детали. Доводим до результата.</p>
         </div>
-        <noscript
-          ><style>
-            .rail,
-            .controls,
-            .swatches,
-            .details,
-            .menu,
-            .copy {
-              display: none !important;
-            }
-            .journey,
-            .stage {
-              height: auto;
-              position: relative;
-            }
-            .world {
-              position: relative;
-              clip-path: none;
-              min-height: 100vh;
-              --a: 1;
-              --money: 1;
-            }
-            .audio {
-              --a: 0;
-            }
-          </style></noscript
-        >
-        <div class="journey">
-          <div class="stage">
-            <section class="world audio">
-              <div class="art">
-                <img src="assets/SONIQ.webp" alt="" /><img src="assets/soniq1.webp" alt="" /><img
-                  src="assets/soniq2.webp"
-                  alt=""
-                />
-              </div>
-              <div class="wrap story">
-                <span>01 / Сайт</span>
-                <h3>SONIQ</h3>
-                <div class="swatches" role="group" aria-label="Цвет наушников">
-                  <button aria-label="Обсидиан" aria-pressed="true"></button
-                  ><button aria-label="Лёд" aria-pressed="false"></button
-                  ><button aria-label="Кобальт" aria-pressed="false"></button
-                  ><b aria-live="polite">Обсидиан</b>
-                </div>
-                <p>PULSE X / Беспроводные наушники</p>
-                <div>
-                  <button class="details pill">Смотреть демо <i data-arrow></i></button
-                  >
-                </div>
-              </div>
-            </section>
-            <section class="world race">
-              <div class="art"></div>
-              <div class="wrap story">
-                <span>02 / Игра</span>
-                <h3>FORMA</h3>
-                <div class="speed"></div>
-                <p>Гонка по орбитальным трассам. Четыре мира, кристаллы и новые корабли.</p>
-                <div>
-                  <button class="details pill">Смотреть демо <i data-arrow></i></button
-                  >
-                </div>
-              </div>
-            </section>
-            <section class="world money">
-              <svg class="graph" viewBox="0 0 1200 360" preserveAspectRatio="none" aria-hidden="true">
-                <path
-                  pathLength="1"
-                  d="M-5 320 Q80 100 180 214 T375 155 T550 90 C655 180 672 323 845 240 S1030 35 1210 15"
-                />
-              </svg>
-              <div class="art phone-shell"><div data-finance></div></div>
-              <div class="wrap story">
-                <span>03 / Приложение</span>
-                <h3><em>ATLANT</em>Finance</h3>
-                <p>Личный бюджет в одном приложении. Следите за расходами и ставьте цели на месяц.</p>
-                <div>
-                  <button class="details pill">Смотреть демо <i data-arrow></i></button
-                  >
-                </div>
-              </div>
-            </section>
-            <div class="rail wrap">
-              <div class="stops" role="group" aria-label="Перейти к проекту">
-                <button>SONIQ</button><button>FORMA</button><button>Finance</button>
-              </div>
-              <a href="projects.html">Все проекты <i data-arrow></i></a>
+      </section>
+      <section id="offer" aria-labelledby="service-headline">
+        <div class="wrap">
+          <h2 id="service-headline">Услуги</h2>
+          <div class="service-grid">
+            <div class="service-glass">
+              <img src="assets/finale-browser.webp" width="544" height="408" loading="lazy" decoding="async" alt="" />
+              <ul class="service-list" aria-label="Сайты">
+                <li>Лендинги</li>
+                <li>Многостраничные сайты</li>
+                <li>Корпоративные сайты</li>
+                <li>Интернет-магазины</li>
+                <li>3D-сайты</li>
+              </ul>
+            </div>
+            <div class="service-glass">
+              <img src="assets/finale-phone.webp" width="544" height="408" loading="lazy" decoding="async" alt="" />
+              <ul class="service-list" aria-label="Приложения">
+                <li>Веб-приложения</li>
+                <li>PWA</li>
+                <li>Telegram-боты</li>
+                <li>Telegram Mini Apps</li>
+                <li>Личные кабинеты</li>
+              </ul>
+            </div>
+            <div class="service-glass">
+              <img src="assets/finale-storage.webp" width="544" height="408" loading="lazy" decoding="async" alt="" />
+              <ul class="service-list" aria-label="Системы и интеграции" data-extra>
+                <li>CRM</li>
+                <li>Админ-панели</li>
+                <li>Автоматизация</li>
+                <li>API-интеграции</li>
+                <li>Базы данных</li>
+              </ul>
+            </div>
+            <div class="service-glass">
+              <img src="assets/finale-settings.webp" width="544" height="408" loading="lazy" decoding="async" alt="" />
+              <ul class="service-list" aria-label="Дизайн и поддержка" data-extra>
+                <li>UI/UX-дизайн</li>
+                <li>Доработка сайтов</li>
+                <li>Оптимизация</li>
+                <li>Техническая поддержка</li>
+              </ul>
             </div>
           </div>
+          <button class="pill" data-configure aria-haspopup="dialog" aria-controls="configure" hidden>
+            <span aria-live="polite">Подобрать услуги</span> <i data-arrow></i>
+          </button>
         </div>
       </section>
-      <section class="wrap about" id="studio">
-    <h2>Создаём цифровые продукты</h2>
-    <p>Сайты, приложения и решения для бизнеса. От идеи до запуска</p>
-  </section>
-  </main><footer id="contact" class="wrap"><h2>Есть идея? Давайте реализуем.</h2>
-    <div class="channels">
-      <a class="primary pill" href="https://t.me/aatlant" target="_blank" rel="noopener">Обсудить проект <i data-arrow></i></a>
-      <button class="pill" data-configure>Подобрать услуги <svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 7h5m5 0h10M2 17h10m5 0h5"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg></button>
-    </div>
-    <div class="bottom"><span>© Atlant Studio 2026</span><a href="#top">Наверх <i data-arrow></i></a></div>
-  </footer>
+    </main>
+    <footer id="contact" class="idea" aria-labelledby="idea-headline">
+      <div class="idea-light" aria-hidden="true">
+        <div class="idea-spill"></div>
+        <div class="idea-lamp">
+          <img src="assets/finale-off.webp" width="656" height="1049" loading="lazy" decoding="async" alt="" />
+          <img class="idea-lit" src="assets/finale-on.webp" width="656" height="1049" loading="lazy" decoding="async" alt="" />
+        </div>
+      </div>
+      <div class="idea-message">
+        <h2 id="idea-headline">Есть идея?</h2>
+        <a class="primary pill" href="https://t.me/aatlant" target="_blank" rel="noopener" data-discuss>
+          Обсудить проект <i data-arrow></i>
+        </a>
+      </div>
+      <div class="wrap bottom">
+        <span>© Atlant Studio 2026</span>
+        <a href="#top">Наверх <i data-arrow></i></a>
+      </div>
+    </footer>
   <dialog id="showcase" aria-labelledby="name">
     <div class="dialog-top">
       <h2 id="name"></h2>

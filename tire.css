@@ -1,0 +1,25 @@
+.world.tire {
+  background: #07090c;
+}
+.world.tire canvas,
+.world.tire.wheel-fallback::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.world.tire.wheel-fallback::before {
+  content: "";
+  background: linear-gradient(90deg, #030508d9, transparent 56%), url("assets/APEX-Drive.webp") center / cover no-repeat;
+  transform-origin: 60% 48%;
+  transform: scale(var(--wheel-zoom, 1));
+}
+.world.tire.wheel-fallback canvas {
+  visibility: hidden;
+}
+@media (max-aspect-ratio: 9/10) {
+  .world.tire.wheel-fallback::before {
+    background: linear-gradient(transparent 45%, #07090c 68%), url("assets/APEX-Drive.webp") 58% 10% / auto 64% no-repeat;
+  }
+}

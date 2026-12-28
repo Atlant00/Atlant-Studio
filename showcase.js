@@ -28,11 +28,11 @@ function draw(view){
  const v=host.firstChild;v.muted=true;if(!matchMedia('(prefers-reduced-motion: reduce)').matches)v.play().catch(()=>{})
  clean=()=>v.pause()
  }else if(id==='SONIQ'){
- host.innerHTML='<div class="product"><button class="zoom" aria-label="Увеличить наушники"><img src="assets/SONIQ.webp" alt="PULSE X"></button><div></div></div>'
+ host.innerHTML='<div class="product"><button class="zoom" aria-label="Увеличить наушники"><img src="assets/soniq1.webp" alt="PULSE X"></button><div></div></div>'
  q('.product .zoom').onclick=e=>e.currentTarget.classList.toggle('big')
- ;['Обсидиан','Лёд','Кобальт'].forEach((name,i)=>{
+ ;['Лёд','Синий','Обсидиан'].forEach((name,i)=>{
  const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',i===0)
- b.onclick=()=>{q('.product img').src='assets/'+['SONIQ','soniq1','soniq2'][i]+'.webp';for(const el of b.parentNode.children)el.setAttribute('aria-pressed',el===b)}
+ b.onclick=()=>{q('.product img').src='assets/'+['soniq1','soniq2','SONIQ'][i]+'.webp';for(const el of b.parentNode.children)el.setAttribute('aria-pressed',el===b)}
  q('.product div').append(b)
  })
  }else if(window.mountDemo)clean=window.mountDemo(host,id)
@@ -48,17 +48,90 @@ window.showProject=p=>{
 for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>draw(b.dataset.view)
 function shift(n){const all=window.visibleWorks||projects;showProject(all[(all.indexOf(current)+all.length+n)%all.length])}
 q('[data-next]').onclick=()=>shift(1);q('[data-previous]').onclick=()=>shift(-1)
-const form=q('#services')
-function fill(sel,type,items){q(sel).innerHTML=items.map((s,i)=>'<label><input type="'+type+'" name="'+type+'" value="'+s+'" '+(type==='radio'&&!i?'checked':'')+'><span>'+s+'</span></label>').join('')}
-fill('.service-types','radio',['Лендинг','Сайт компании','Интернет-магазин','Веб-приложение','Telegram Mini App','CRM-система','Доработка сайта'])
-fill('.add-ons','checkbox',['UI/UX-дизайн','3D и анимация','Личный кабинет','Интеграция API','Автоматизация','Оптимизация'])
-function update(){
- const d=new FormData(form),extra=d.getAll('checkbox')
- const msg='Проект — '+d.get('radio')+'.'+(extra.length?' Задачи — '+extra.join(', ')+'.':'')
- q('#brief-text').textContent=msg;q('[data-send]').href='https://t.me/aatlant?text='+encodeURIComponent('Здравствуйте! '+msg+' Хотелось бы обсудить реализацию.')
- q('.brief-status').textContent=''
+const form = q('#services')
+const configure = q('[data-configure]')
+const discuss = q('[data-discuss]')
+const telegram = q('[data-send]')
+const baseLink = telegram.href
+const options = []
+
+function addOption(container, name, type, value, item, checked = false) {
+  const label = document.createElement('label')
+  const input = document.createElement('input')
+  const span = document.createElement('span')
+  input.type = type
+  input.name = name
+  input.value = span.textContent = value
+  input.checked = checked
+  label.append(input, span)
+  container.append(label)
+  if (item) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = value
+    button.onclick = () => {
+      input.checked = !input.checked
+      update()
+    }
+    item.replaceChildren(button)
+    options.push({ button, input })
+  }
 }
-form.onchange=update;update()
-q('[data-configure]').onclick=()=>may.showModal()
-q('[data-copy]').onclick=async()=>{try{await navigator.clipboard.writeText(q('#brief-text').textContent);q('.brief-status').textContent='Задача скопирована'}catch{const r=document.createRange();r.selectNodeContents(q('#brief-text'));getSelection().removeAllRanges();getSelection().addRange(r);q('.brief-status').textContent='Скопируйте выделенный текст'}}
+
+// The landing page's static service names are also the options in its dialog.
+const types = q('.service-types'), extras = q('.add-ons')
+if (q('.service-list')) {
+  for (const list of document.querySelectorAll('.service-list')) {
+    const extra = list.hasAttribute('data-extra')
+    for (const item of list.children) {
+      addOption(extra ? extras : types, extra ? 'task' : 'product', 'checkbox', item.textContent, item)
+    }
+  }
+} else {
+  // The standalone portfolio keeps its compact single-project picker.
+  const products = ['Лендинг', 'Сайт компании', 'Интернет-магазин', 'Веб-приложение', 'Telegram Mini App', 'CRM-система', 'Доработка сайта']
+  const tasks = ['UI/UX-дизайн', '3D и анимация', 'Личный кабинет', 'Интеграция API', 'Автоматизация', 'Оптимизация']
+  products.forEach((value, i) => addOption(types, 'product', 'radio', value, null, !i))
+  tasks.forEach(value => addOption(extras, 'task', 'checkbox', value))
+}
+function update() {
+  const data = new FormData(form)
+  const products = data.getAll('product')
+  const tasks = data.getAll('task')
+  const total = products.length + tasks.length
+  const lines = []
+  if (products.length) lines.push('Проект — ' + products.join(', ') + '.')
+  if (tasks.length) lines.push('Задачи — ' + tasks.join(', ') + '.')
+  const msg = lines.join(' ') || 'Хочу обсудить проект со студией.'
+  q('#brief-text').textContent = msg
+  telegram.href = baseLink + '?text=' + encodeURIComponent('Здравствуйте! ' + msg)
+  if (discuss) discuss.href = total ? telegram.href : baseLink
+  q('.brief-status').textContent = ''
+  for (const { button, input } of options) {
+    button.setAttribute('aria-pressed', input.checked)
+  }
+  if (options.length) {
+    configure.querySelector('span').textContent = total ? 'Составить задачу (' + total + ')' : 'Подобрать услуги'
+  }
+}
+form.onchange = update
+update()
+configure.hidden = false
+configure.onclick = () => {
+  may.showModal()
+  may.scrollTop = 0
+}
+q('[data-copy]').onclick = async () => {
+  const text = q('#brief-text')
+  try {
+    await navigator.clipboard.writeText(text.textContent)
+    q('.brief-status').textContent = 'Задача скопирована'
+  } catch {
+    const range = document.createRange()
+    range.selectNodeContents(text)
+    getSelection().removeAllRanges()
+    getSelection().addRange(range)
+    q('.brief-status').textContent = 'Скопируйте выделенный текст'
+  }
+}
 })()

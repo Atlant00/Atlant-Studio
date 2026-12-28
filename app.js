@@ -3,7 +3,7 @@ const arrow =
   '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
 document.querySelectorAll('[data-arrow]').forEach((i) => (i.innerHTML = arrow));
 const catalog = $('.catalog');
-$('#links').children[catalog ? 1 : 0].setAttribute('aria-current', 'page');
+if (catalog) document.querySelector('#links a').setAttribute('aria-current', 'page');
 const menu = $('.menu');
 function toggleMenu(open) {
   menu.setAttribute('aria-expanded', open);
@@ -78,118 +78,176 @@ if (catalog) {
       }),
   );
 } else {
-  const selected = ['SONIQ', 'FORMA-Game', 'ATLANT-Finance'].map((id) =>
-    projects.find((p) => p.id === id),
-  );
-  document.querySelectorAll('.details').forEach((btn, i) => (btn.onclick = () => showProject(selected[i])));
-  setupJourney();
-  const scenes = ['Хром', 'Космонавт', 'Планета'];
-  let slide = 0;
-  function change(delta) {
-    slide = (slide + delta + scenes.length) % scenes.length;
-    $('.scene').className = 'scene slide' + slide;
-    $('.counter').innerHTML = '0' + (slide + 1) + '<span class="sr"> ' + scenes[slide] + '</span>';
-    $('.meter').style.setProperty('--pos', slide);
-  }
-  $('.prev').onclick = () => change(-1);
-  $('.next').onclick = () => change(1);
-  let start;
-  $('.hero').addEventListener('touchstart', (e) => (start = e.touches[0]), { passive: true });
-  $('.hero').addEventListener('touchend', (e) => {
-    if (!start) return;
-    if(start.clientX<32||start.clientX>innerWidth-32||e.touches.length)return;
-    const dx = start.clientX - e.changedTouches[0].clientX;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(start.clientY - e.changedTouches[0].clientY))
-      change(Math.sign(dx));
+  document.querySelectorAll('.details').forEach(button => {
+    button.onclick = () => showProject(projects.find(p => p.id === button.dataset.project));
   });
-  const canvas = $('.scene > canvas'),
-    ctx = canvas.getContext('2d');
-  function stars() {
-    const d = Math.min(1.5, devicePixelRatio, 2200 / canvas.clientWidth);
-    const w = (canvas.width = canvas.clientWidth * d),
-      h = (canvas.height = canvas.clientHeight * d);
-    for (let n = 0; n < (w * h) / (1900 * d * d); n++) {
-      ctx.fillStyle = 'rgba(243,246,255,' + Math.random() * 0.65 + ')';
-      ctx.beginPath();
-      ctx.arc(Math.random() * w, Math.random() * h, (0.25 + Math.random() ** 5) * d, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  new ResizeObserver(stars).observe(canvas);
+  setupJourney();
 }
 
 function setupJourney() {
-  const journey = $('.journey'),
-    stage = $('.stage');
-  const scenes = [...document.querySelectorAll('.world')];
+  const stage = $('.stage'), journey = $('.journey');
+  const hero = $('.hero'), money = $('.money'), audio = $('.audio'), tire = $('.tire'), road = $('.highway');
+  const rail = $('.rail'), lead = $('.lead'), scene = $('.scene'), controls = $('.controls');
+  const phone = $('.phone-shell'), light = $('.finance-atmosphere'), graph = $('.graph');
+  const financeStory = $('.money .story'), soundStory = $('.audio .story'), tireStory = $('.tire .story');
   const stops = [...document.querySelectorAll('.stops button')];
-  const simple = matchMedia('(prefers-reduced-motion: reduce), (max-height: 510px)');
-  const clamp = (x) => Math.min(1, Math.max(0, x));
-  const ease = (x) => x * x * (3 - 2 * x);
-  // The three scenes share a single scroll timeline. No wheel or touch interception.
-  const theme=document.querySelector('meta[name=theme-color]'),audio=document.querySelector('.audio'); let tone='#ff922b';
-  const variants = [...document.querySelectorAll('.swatches button')];
-  variants.forEach(
-    (button, index) =>
-      (button.onclick = () => {
-        tone=['#ff922b','#e8ebf3','#5fc1ff'][index];audio.style.setProperty('--tone',tone);paint();
-        variants.forEach((other, i) => {
-          other.setAttribute('aria-pressed', i === index);
-          $('.audio .art').children[i].style.opacity = Number(i === index);
-        });
-        $('.swatches b').textContent = button.getAttribute('aria-label');
-      }),
-  );
-  const targets = [0.12, 0.51, 0.91];
-  stops.forEach(
-    (button, i) =>
-      (button.onclick = () => {
-        const rect = journey.getBoundingClientRect();
-        scrollTo({
-          top: scrollY + rect.top + (rect.height - stage.offsetHeight) * targets[i],
-          behavior: 'smooth',
-        });
-      }),
-  );
-  function paint() {
-    const rect = journey.getBoundingClientRect();
-    const color=rect.top<=1&&rect.bottom>=innerHeight-1 ? (stage.dataset.index==0?tone:stage.dataset.index==1?"#061225":"#000000"):"#030305";if(theme.content!==color){theme.content=color;document.documentElement.style.backgroundColor=color;}
-    if (simple.matches) {
-      delete stage.dataset.index;
-      scenes.forEach((world) => (world.inert = false));
-      return;
-    }
-    const height = stage.offsetHeight;
-    const t = clamp(-rect.top / (rect.height - height));
-    const a = clamp((t - 0.18) / 0.21),
-      b = clamp((t - 0.57) / 0.21);
-    const active = b > 0.54 ? 2 : a > 0.54 ? 1 : 0;
-    if (stage.dataset.index !== String(active))
-      scenes.forEach((world, i) => {
-        world.inert = i !== active;
-        stops[i].setAttribute('aria-pressed', i === active);
-      });
-    if(stage.dataset.index!==String(active))stage.dataset.index=active;
-    stage.style.setProperty('--pos', t);
-    stage.style.setProperty('--enter', ease(clamp(rect.top / height)));
-    stage.style.setProperty('--a', ease(a));
-    stage.style.setProperty('--b', ease(b));
-    stage.style.setProperty('--drive', clamp((t - 0.34) / 0.36));
-    stage.style.setProperty('--money', ease(clamp((t - 0.65) / 0.25)));
-    stage.style.setProperty('--chart', clamp((t - 0.72) / 0.25));
+  const colors = [...document.querySelectorAll('.swatches button')];
+  const simple = matchMedia('(prefers-reduced-motion: reduce)');
+  const clamp = x => Math.min(1, Math.max(0, x));
+  const map = (v, a, b) => clamp((v - a) / (b - a));
+  const ease = (v, a, b) => {
+    const x = map(v,a,b);
+    return x*x*(3-2*x);
+  };
+  const views = ['Жидкий хром','Белый кристалл','Чёрный хром'];
+  let look = 0;
+  function change(delta) {
+    look = (look + delta + 3) % 3;
+    $('#shards').dataset.look = look;
+    $('.counter').innerHTML = '0'+(look+1)+'<span class="sr"> '+views[look]+'</span>';
+    $('.meter').style.setProperty('--pos',look);
+    window.chromeLoop?.change(look);
   }
-  let pending = false;
+  $('.prev').onclick = () => change(-1);
+  $('.next').onclick = () => change(1);
+
+  let range = 1, top = 0, portrait, y = 0, frame = 0, last = 0, active = -1, swatch = -1;
+  let previousT = -1, manual = 0, resized = true;
+  const targets = [.158,.361,.652];
+  const tones = [.361,.441,.514];
+  function seek(t) {
+    window.scrollTo({top:top+range*t, behavior:simple.matches?'instant':'smooth'});
+  }
+  stops.forEach((b,i)=> b.onclick=()=>seek(targets[i]));
+  colors.forEach((b,i)=> b.onclick=()=>{
+    if (simple.matches) { manual=i; previousT=-1; schedule(); }
+    else seek(tones[i]);
+  });
+  for (const a of document.querySelectorAll('a[href="#featured"]')) a.onclick=e=>{
+    if (simple.matches || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    seek(targets[0]);
+  };
+
+  function show(node, alpha, enabled) {
+    const visible = alpha > 0;
+    const visibility = visible ? 'visible' : 'hidden';
+    if(node.style.visibility !== visibility) node.style.visibility = visibility;
+    if (visible) node.style.opacity = alpha;
+    if (node.inert !== !enabled) node.inert = !enabled;
+  }
+  function story(node, opacity, shift) {
+    node.style.opacity = opacity;
+    node.style.transform = 'translate3d(0,'+shift+'svh,0)';
+    if (node.inert !== (opacity < .3)) node.inert = opacity < .3;
+  }
+  function render(t, time) {
+    const still = simple.matches;
+    if (previousT===t) return;
+    previousT=t;
+    const exitHero = still?0:ease(t,0,.105);
+    const enter = still?1:ease(t,.014,.134);
+    const exit = still?0:ease(t,.196,.329);
+    const swap = still?0:ease(t,.268,.34);
+    const zoom = still?0:ease(t,.518,.611);
+    const rubber = still?0:ease(t,.58,.612);
+    const wheelT = still?.34:map(t,.584,.784);
+    const roadT = still?.41:map(t,.78,1);
+    const asphalt = still?0:ease(t,.780,.784);
+    const fade = still?0:ease(roadT,.852,1);
+    const index = t<.307 ? 0 : t<.59 ? 1 : 2;
+    if (index!==active) {
+      stage.dataset.index = active = index;
+      stops.forEach((b,i)=>b.setAttribute('aria-pressed', i===index));
+    }
+    show(hero,1-exitHero,exitHero<.62);
+    window.chromeLoop?.progress(exitHero);
+    if(exitHero<1) {
+      lead.style.transform = 'translate3d(0,'+(-16*exitHero)+'svh,0)';
+      scene.style.transform = 'scale('+(1+.48*exitHero)+') translateX('+(-12*exitHero)+'%)';
+      controls.style.opacity=1-ease(exitHero,0,.4);
+    }
+    show(money,still?1:ease(t,.012,.09)*(1-ease(t,.308,.342)), still || (t>.077&&t<.249));
+    if(still || t<.345) {
+      light.style.opacity=1-swap;
+      graph.style.opacity=(1-swap)*.62;
+      graph.style.strokeDashoffset=1-ease(still?.21:t,.044,.21);
+      const arc=Math.sin(exit*Math.PI);
+      const x=(portrait?62:83)*exit*exit-arc*5;
+      const z=arc*36-18*(1-enter)-exit*12;
+      const lift=(1-enter)*48-arc*8+exit*12;
+      phone.style.transform='translate3d(calc(-50% + '+x+'vw),calc(-50% + '+lift+'svh),'+z+'svh) rotateZ('+(-16*(1-enter)+8*arc)+'deg) rotateY('+(179*exit-32*(1-enter))+'deg) rotateX('+(12*(1-enter)-10*arc)+'deg)';
+      const textIn=still?1:ease(t,.068,.122), textOut=still?0:ease(t,.197,.26);
+      story(financeStory,textIn*(1-textOut),9*(1-textIn)-7*textOut);
+    }
+
+    show(audio,still?1:(t>.267&&t<.613?1:0), still || (t>.307&&t<.546));
+    if (still || (t>.22&&t<.62)) {
+      const hue=still?manual:ease(t,.387,.431)+ease(t,.456,.501);
+      const color=Math.round(hue);
+      if (color!==swatch) {
+        swatch=color;
+        colors.forEach((b,i)=>b.setAttribute('aria-pressed',color===i));
+        $('.swatches b').textContent=['White / Ice','Blue','Black / Obsidian'][color];
+      }
+      window.soniqScene.render(hue,zoom,still?1:swap);
+      const textIn=still?1:ease(t,.302,.35), textOut=still?0:ease(t,.519,.562);
+      story(soundStory,textIn*(1-textOut),7*(1-textIn)-12*textOut);
+    }
+
+    if (still || (t>.40 && t<.8)) window.wheelScene?.prepare();
+    show(tire,still?1:(asphalt<1?rubber:0),still || (wheelT>.14 && wheelT<.56));
+    if (still || (rubber>0&&asphalt<1)) {
+      window.wheelScene?.render(wheelT,time);
+      const textIn=ease(wheelT,.115,.239), textOut=ease(wheelT,.415,.576);
+      story(tireStory,textIn*(1-textOut),6*(1-textIn)-7*textOut);
+    }
+    if(still || t>.60) window.autobahn?.prepare();
+    show(road,still?1:asphalt*(1-fade),still || (asphalt>.5&&fade<.8));
+    if (still || (asphalt>0&&fade<1)) window.autobahn?.render(roadT,time);
+    const railOpacity = ease(t,.084,.127) * (1-ease(t,.523,.56)) +
+      ease(wheelT,.16,.245)*(1-ease(wheelT,.413,.55));
+    show(rail,still?0:railOpacity,!still && railOpacity>.4);
+    $('#studio').style.opacity=still?1:ease(roadT,.83,.998);
+  }
+  function tick(time) {
+    frame=0;
+    const target=Math.max(0,scrollY);
+    const dt=last?Math.min(80,time-last):16;
+    last=time;
+    if (resized) {
+      range=Math.max(1,journey.offsetHeight-stage.offsetHeight);
+      top=journey.getBoundingClientRect().top+scrollY;
+      portrait=matchMedia('(max-aspect-ratio:9/10)').matches;
+      window.soniqScene?.resize();
+      window.wheelScene?.resize();
+      window.autobahn?.resize();
+      window.finale?.resize();
+      previousT=-1;
+      resized=false;
+      y=target;
+    }
+    // Time-based damping, independent of display refresh. No wheel/touch interception.
+    const delta=target-y;
+    if (simple.matches || Math.abs(delta)<.3 || Math.abs(delta)>range*.245) y=target;
+    else y+=delta*(1-Math.exp(-dt/46));
+    render(clamp((y-top)/range),time);
+    window.finale?.render(y,time);
+    if(y!==target) schedule();
+    else last=0;
+  }
   function schedule() {
-    if (!pending) {
-      pending = true;
-      requestAnimationFrame(() => {
-        pending = false;
-        paint();
-      });
-    }
+    if(!frame&&!document.hidden) frame=requestAnimationFrame(tick);
   }
-  addEventListener('scroll', schedule, { passive: true });
-  addEventListener('resize', schedule);
-  simple.addEventListener('change', schedule);
-  paint();
+  function resize() {resized=true; schedule()}
+  new ResizeObserver(resize).observe(journey);
+  new ResizeObserver(resize).observe(document.body);
+  addEventListener('scroll',schedule,{passive:true});
+  addEventListener('resize',resize,{passive:true});
+  addEventListener('pageshow',resize);
+  document.addEventListener('visibilitychange',resize);
+  simple.addEventListener('change',resize);
+  document.fonts.ready.then(resize);
+  tick(performance.now());
+  if (location.hash==='#featured' && !simple.matches) seek(targets[0]);
 }
