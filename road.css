@@ -13,9 +13,13 @@
   pointer-events: none;
 }
 .highway .road-fallback {
-  background: #15191e url(assets/road-poster.webp) center / cover no-repeat;
+  /* Match the slope and palette of the captured road during the poster decode. */
+  background:
+    url(assets/road-poster.webp) center / cover no-repeat,
+    conic-gradient(from 156deg at 50% 34%, transparent 0deg 10deg, #dddbd6 10deg 17deg,
+      transparent 17deg 360deg) center / max(200svh, 100%) 100% no-repeat,
+    linear-gradient(#415d73, #ebb189 25%, #374552 34%, #535465 35%, #15191e);
   overflow: hidden;
-  transform-style: preserve-3d;
 }
 .highway .road-fallback strong {
   position: absolute;

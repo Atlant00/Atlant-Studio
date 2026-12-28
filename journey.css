@@ -75,7 +75,7 @@
 .lead h1 {
   font-size:clamp(72px,min(10.55vw,19svh),223px);
   line-height:.862;
-  letter-spacing:-.052em;
+  letter-spacing:-.041em;
   font-weight:800;
   margin-left:-.043em;
   width:fit-content;
@@ -250,7 +250,7 @@
   overflow:hidden;
   width:100%;
   height:100%;
-  background:#060606 url(assets/mobile-ATLANT-Finance.webp) center / cover;
+  background:#060606;
 }
 .phone-back {
   transform:rotateY(180deg) translateZ(calc(var(--thickness) * .5));
@@ -308,13 +308,29 @@
 .obsidian {--sky:#252629;opacity:0}
 .finish img {width:100%;height:100%;object-fit:cover;object-position:70% 50%}
 .obsidian img {filter:grayscale(.88) brightness(.82)}
-.soundscape.ready .finish {visibility:hidden}
-.audio .word {
-  font:900 min(13.6vw,26svh,272px)/1 Unbounded,Manrope,sans-serif;
-  letter-spacing:-.053em;
-  margin:.12em 0 .07em -.055em;
+.soundscape canvas {display:block}
+.finish { background:linear-gradient(to bottom,var(--sky),var(--floor)) }
+.ice { --floor:#d4dbe6 }
+.blue { --floor:#071f3e }
+.obsidian { --floor:#0e1114; transform-origin:52% 62% }
+.finish img {position:absolute;display:block}
+@media(min-aspect-ratio:9/10) {
+  .finish img {
+    -webkit-mask-image:linear-gradient(transparent,black 2.4%, black 92%,transparent),linear-gradient(90deg,transparent,black 9%,black 94%,transparent);
+    -webkit-mask-composite:source-in;
+    mask-image:linear-gradient(transparent,black 2.4%,black 92%,transparent),linear-gradient(90deg,transparent,black 9%,black 94%,transparent);
+    mask-composite:intersect;
+  }
 }
-.audio .word span {font-size:.76em; margin-left:.045em}
+.phone-shell:not(.rear) .phone-back,.phone-shell.rear .phone-face {visibility:hidden}
+.phone-shell.rear .phone-back {backface-visibility:visible}
+.phone-shell:not(.rear) .phone-face {backface-visibility:visible}
+/* Original rounded, upright lettering drawn to the width of the Russian word. */
+.audio .word {
+  width:min(35vw,62svh,700px);
+  margin:clamp(22px,3.8svh,54px) 0 clamp(20px,3.4svh,44px);
+}
+.audio .word svg {display:block;width:100%;height:auto}
 .audio .description {font-weight:620;font-size:clamp(14px,1.14vw,23px)}
 .swatches {
   display:flex;
@@ -402,15 +418,16 @@
   .phone-shell {top:31svh;left:50%;width:min(50vw,24svh);--thickness:min(4vw,2svh)}
   .details.pill {height:clamp(42px,5.7svh,52px);font-size:14px;margin-top:1svh;gap:14px}
   .audio .story {margin-top:53svh}
-  .audio .word {font-size:min(24vw,10svh);margin:.11em 0 .07em}
+  .audio .word {width:min(61vw,30svh);margin:1.9svh auto 1.65svh}
   .audio .description {font-size:clamp(12px,min(3.5vw,1.9svh),18px)}
   .swatches {margin:1svh auto .2svh}
   .swatches button::before {width:24px;height:24px}
+  .obsidian {transform-origin:16% 36%}
   .finish img {
     height:58svh;
     object-position:84% center;
-    mask-image:linear-gradient(black 74%,transparent);
-    -webkit-mask-image:linear-gradient(black 74%,transparent);
+    mask-image:linear-gradient(transparent,black 2.4%,black 79%,transparent 99%);
+    -webkit-mask-image:linear-gradient(transparent,black 2.4%,black 79%,transparent 99%);
   }
   .apex-name {font-size:min(11vw,7.2svh);margin:.28em auto .36em}
   .apex-name em {display:inline}
@@ -442,7 +459,7 @@
   #shards {top:11svh;height:38svh}
   .audio .story {margin-top:49svh}
   .audio .description {display:none}
-  .audio .word {margin-bottom:0}
+  .audio .word {margin:1.4svh auto .6svh}
   .tire .story {margin-top:62svh}
   .story .word {font-size:min(16vw,8svh)}
   .money .story {margin-top:59svh}
@@ -457,7 +474,7 @@
   .story .description {font-size:13px}
   .phone-shell {width:32svh;top:43%}
   .story .word {font-size:min(10.5vw,16svh)}
-  .audio .word {font-size:min(13vw,20svh)}
+  .audio .word {width:min(34vw,50svh);margin:2.5svh 0}
   .swatches,.story .details {margin-top:1.5svh}
   .rail a,.stops button {font-size:11px;padding:8px 14px}
   .slides button {width:36px;height:36px}
@@ -469,7 +486,7 @@
   .controls {justify-content:flex-end;bottom:var(--bottom)}
 }
 @media(prefers-reduced-motion:no-preference) {
-  .journey + #studio {margin-top:-72svh}
+  .journey + #studio {margin-top:-80svh}
 }
 .graph {
   -webkit-mask-image:linear-gradient(to right,#000 30%,transparent 55%);
@@ -480,4 +497,30 @@
 }
 @media (max-aspect-ratio:9/10) {
   .graph {mask-image:linear-gradient(90deg,black,transparent 36%,transparent 64%,black)}
+}
+/* Avoid downscaling a whole kiosk-sized site onto a short landscape phone. */
+@media(max-height:500px) and (orientation:landscape) {
+  .lead {padding-top:0}
+  .lead h1 {font-size:min(10vw,16svh)}
+  .lead .primary {height:35px;font-size:12px}
+  .scroll {font-size:0;padding:0}
+  .story h2 {font-size:14px}
+  .money .word {margin:.10em 0}
+  .stage {--bottom:max(8px,env(safe-area-inset-bottom))}
+  .stops {padding:2px}
+  .swatches {margin-block:0}
+  .swatches button {width:39px;height:38px}
+  .swatches button::before {width:23px;height:23px}
+  .audio .details,.money .details {margin-top:5px;height:36px}
+  .audio .description {font-size:12px}
+}
+@media (max-aspect-ratio:9/10) and (max-height:620px) {
+  .stage {--bottom:max(10px,env(safe-area-inset-bottom))}
+  .lead {padding-top:48svh}
+  .lead p {font-size:14px}
+  .lead h1 {font-size:10svh}
+  .story h2 {font-size:15px}
+  .story .details {margin-top:4px;height:40px}
+  .swatches {margin-block:2px}
+  .swatches button {height:38px}
 }

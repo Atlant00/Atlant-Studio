@@ -42,7 +42,8 @@
     const lift = (.245 * arrival - .012) * lens;
     const width = 2 * 1.86 * lens * aspect * (.86 - .16 * clamp(aspect - .68));
     const length = mix(Math.min(width, 3.78), 4.94, turn);
-    const height = mix(Math.min(width, 3.78) * .16, .15, turn);
+    // Keep the entire footprint inside the 20.8 cm stripe, including the rough edges.
+    const height = mix(Math.min(width, 3.78) * .16, .132, turn);
     const near = mix(depth * (c - s * lift), 4.1, turn);
     const y = mix(-depth * (s + c * lift), -h, landing);
     frame.word = {
@@ -51,15 +52,19 @@
       axisV: [-Math.sin(yaw) * Math.sin(bank), Math.cos(bank), Math.cos(yaw) * Math.sin(bank)],
       length: length * arrival, height: height * arrival
     };
-    // Fit every corner of the turning plane inside the portrait frustum. The nearer
-    // edge expands as the word yaws, so a fixed CSS width would clip the first letter.
+    // Fit the near corner during the turn, on both portrait and ultrawide screens.
+    // Project the plane extents onto the four inward-facing frustum normals.
     const word = frame.word;
-    const edge = .93 * lens * aspect;
-    for (const sign of [-1, 1]) {
-      const room = edge * (near * c - y * s) - sign * word.center[0];
-      const span = a => Math.abs(edge * (a[2] * c - a[1] * s) - sign * a[0]);
-      const limit = (2 * room - span(word.axisV) * word.height) / (span(word.axisU) + .00001);
+    const fit = (nx, ny, nz) => {
+      const dot = a => nx * a[0] + ny * a[1] + nz * a[2];
+      const room = 2 * dot(word.center) - Math.abs(dot(word.axisV)) * word.height;
+      const limit = room / (Math.abs(dot(word.axisU)) + .00001);
       word.length = Math.min(word.length, Math.max(.001, limit));
+    };
+    const edge = .93 * lens * aspect, vertical = .95 * lens;
+    for (const sign of [-1, 1]) {
+      fit(-sign, -edge * s, edge * c);
+      fit(0, -vertical * s - sign * c, vertical * c - sign * s);
     }
     return frame;
   }
@@ -168,9 +173,16 @@
         float depth = dot(normal, wordOrigin) / dot(normal, ray);
         vec3 delta = ray * depth - wordOrigin;
         vec2 q = vec2(dot(delta, axisU), -dot(delta, axisV)) / wordSize + .5;
-        float mask = texture(glyphs, q).a;
+        vec2 du = dFdx(q), dv = dFdy(q);
         if (depth > 0. && all(lessThan(abs(q - .5), vec2(.5)))) {
+          float mask = textureGrad(glyphs, q, du, dv).a;
           vec3 enamel = vec3(1., .989, .967) - vec3(.083,.077,.064) * q.y;
+          // A shallow contact shadow separates bright lettering from passing lane lines.
+          // Its footprint is gone before touchdown, leaving a single paint sample.
+          if (join < 1.) {
+            float shadow = textureLod(glyphs, q - vec2(.001,.012), 3.35).a;
+            color *= 1. - .34 * shadow * (1. - join);
+          }
           color = mix(color, mix(enamel, paint, join), mask);
         }
       }
@@ -439,7 +451,11 @@
     return {data: new Float32Array(vertices), canopyCount};
   }
 
-  const images = {};
+  const materials = ['alps', 'asphalt', 'wood'];
+  const images = [];
+  const decoded = new Set();
+  const waiting = new Set();
+  let textureFrame = 0, repaint = 0;
   let gl, ground, structures, count, canopyCount, vao, textures;
   let initialized = false, lost = false, poster, title;
   let width = 0, height = 0, quality = 1, frames = 0, frameTime = 0;
@@ -470,10 +486,14 @@
       return [(w * width + x * height / lens) / 2,
         (w - (y * f.c + z * f.s) / lens) * height / 2, 0, w];
     };
-    const du = project(axisU.map(q => q * length / title.offsetWidth));
-    const dv = project(axisV.map(q => -q * size / title.offsetHeight));
+    const unitX = length / title.offsetWidth;
+    const unitY = size / title.offsetHeight;
+    const du = project(axisU.map(q => q * unitX));
+    const dv = project(axisV.map(q => -q * unitY));
     const start = project(center.map((q, i) => q - axisU[i] * length * .5 + axisV[i] * size * .5));
-    title.style.transform = 'matrix3d(' + [...du, ...dv, 0,0,1,0, ...start].join(',') + ')';
+    // WebKit can cull transformed glyph layers unless the homogeneous origin has w=1.
+    const projection = [...du, ...dv, 0,0,1,0, ...start].map(n => n / start[3]);
+    title.style.transform = 'matrix3d(' + projection.join(',') + ')';
     title.style.textShadow = '0 4px 16px rgba(0,0,0,' + (.67 * (1 - f.landing)) + ')';
     title.style.mixBlendMode = f.landing > .98 ? 'lighten' : 'normal';
     title.style.color = 'rgb(' + [255,249,241].map(c => mix(c, 210, f.landing)).join(',') + ')';
@@ -523,23 +543,94 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   }
 
-  function load(slot, name, color) {
-    const image = images[slot] ||= new Image();
-    if (image.complete && image.naturalWidth) {
-      upload(slot, image);
-      return;
+  // Synchronous low-resolution materials for a cold deep link, a slow decode or
+  // an offline texture. They share the same UVs and lighting as the WebP maps.
+  function preview(slot) {
+    let seed = 891;
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    if (slot === 1) {
+      const ctx = picture(512, 512);
+      const pixels = ctx.createImageData(512, 512);
+      const data = pixels.data;
+      for (let i = 0; i < data.length; i += 4) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+        const grit = 18 + (seed >>> 25);
+        data[i] = data[i + 1] = data[i + 2] = grit;
+        data[i + 3] = 255;
+      }
+      ctx.putImageData(pixels, 0, 0);
+      return ctx.canvas;
     }
-    const placeholder = picture(2, 2);
-    placeholder.fillStyle = color;
-    placeholder.fillRect(0, 0, 2, 2);
-    upload(slot, placeholder.canvas);
-    image.decoding = 'async';
-    image.onload = () => {
-      if (lost || !gl || poster) return;
-      upload(slot, image);
-      redraw();
+    const ctx = picture(480, 200);
+    if (slot === 0) {
+      const sky = ctx.createLinearGradient(0, 0, 0, 184);
+      sky.addColorStop(0, '#234358');
+      sky.addColorStop(.42, '#76868e');
+      sky.addColorStop(.74, '#f2b38b');
+      sky.addColorStop(1, '#ffdeaf');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, 480, 200);
+      const sun = ctx.createRadialGradient(408, 117, 3, 408, 117, 93);
+      sun.addColorStop(0, '#fffac2');
+      sun.addColorStop(.14, '#ffbc68cc');
+      sun.addColorStop(1, '#ff9d4800');
+      ctx.fillStyle = sun;
+      ctx.fillRect(0, 0, 480, 200);
+    }
+    const layers = slot === 0 ? ['#89817d', '#6a6e71', '#425055', '#2c3b42'] : ['#324334', '#1d301f'];
+    layers.forEach((color, i) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, 200);
+      for (let x = 0; x <= 480; x++) {
+        const ridge = 145 + i * 11 - Math.abs(240 - x) * .12;
+        const woodland = 150 - x * .25 + 34 * i;
+        const profile = slot === 0 ? ridge + random() * 2 : woodland + random() * 35;
+        ctx.lineTo(x, profile + Math.sin(x * .046 + i * 3) * 5 + Math.cos(x * .13) * 2);
+      }
+      ctx.lineTo(480, 200);
+      ctx.fill();
+    });
+    return ctx.canvas;
+  }
+
+  // Space late GPU uploads over separate frames, skipping intermediate redraws
+  // when several images arrive together. A stopped scroll still gets the final frame.
+  function flush() {
+    textureFrame = 0;
+    if (lost || poster || !waiting.size) return;
+    const slot = waiting.values().next().value;
+    waiting.delete(slot);
+    upload(slot, images[slot]);
+    if (waiting.size) textureFrame = requestAnimationFrame(flush);
+    else redraw();
+  }
+
+  function fetchMaterials() {
+    if (images.length || poster) return;
+    materials.forEach((name, slot) => {
+      const image = images[slot] = new Image();
+      image.decoding = 'async';
+      image.fetchPriority = 'low';
+      image.onload = async () => {
+        try { await image.decode(); } catch { if (!image.naturalWidth) return; }
+        decoded.add(slot);
+        if (lost || !gl || poster) return;
+        waiting.add(slot);
+        if (!textureFrame) textureFrame = requestAnimationFrame(flush);
+      };
+      image.src = 'assets/road-' + name + '.webp';
+    });
+  }
+
+  // Don't compete with the hero for network or create a WebGL context on page load.
+  if (!navigator.connection?.saveData) {
+    const warm = () => {
+      if (window.requestIdleCallback) requestIdleCallback(fetchMaterials, {timeout: 2000});
+      else requestAnimationFrame(fetchMaterials);
     };
-    image.src = 'assets/road-' + name + '.webp';
+    if (document.readyState === 'complete') warm();
+    else window.addEventListener('load', warm, {once: true});
   }
 
   function prepare() {
@@ -551,6 +642,7 @@
       return;
     }
     try {
+      fetchMaterials();
       const first = compile(screen, surface);
       const second = compile(vertex, roadside);
       const mesh = scenery();
@@ -570,9 +662,10 @@
       gl.bindVertexArray(null);
       gl.deleteBuffer(buffer);
       textures = [];
-      load(0, 'alps', '#8092a3');
-      load(1, 'asphalt', '#525252');
-      load(2, 'wood', 'transparent');
+      waiting.clear();
+      for (let slot = 0; slot < materials.length; slot++) {
+        upload(slot, decoded.has(slot) ? images[slot] : preview(slot));
+      }
       upload(3, signAtlas());
       upload(4, lettering());
       if (document.fonts && (!document.fonts.check('800 32px Manrope', 'КАЖЕТСЯ') || document.fonts.status === 'loading')) {
@@ -655,7 +748,14 @@
 
   function redraw() {
     dirty = true;
-    if (initialized && previousT >= 0 && !lost) draw(previousT);
+    if (!initialized || previousT < 0 || lost || repaint) return;
+    // Let the scroll clock draw first. If it has stopped, refresh the current pose once.
+    repaint = requestAnimationFrame(() => {
+      repaint = 0;
+      if (!dirty || lost) return;
+      dirty = false;
+      draw(previousT);
+    });
   }
 
   function render(t, time) {

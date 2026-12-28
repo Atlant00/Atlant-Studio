@@ -13,14 +13,70 @@ function address(id){
 }
 function destroy(){if(typeof clean==='function')clean();clean=null;host.replaceChildren()}
 box.onclose=()=>{destroy();address()}
+function product() {
+  const finishes = [
+    ['Лёд', 'soniq1'],
+    ['Синий', 'soniq2'],
+    ['Обсидиан', 'SONIQ']
+  ]
+  host.innerHTML = `<div class="product">
+    <button class="zoom" aria-label="Увеличить наушники PULSE X" aria-pressed="false"></button>
+    <div role="group" aria-label="Цвет наушников"></div>
+  </div>`
+  const zoom = host.querySelector('.zoom')
+  const controls = host.querySelector('[role=group]')
+  let requested = 0
+  zoom.onclick = () => {
+    const enlarged = zoom.classList.toggle('big')
+    zoom.setAttribute('aria-pressed', enlarged)
+  }
+
+  // Keep the previous exposure visible until the chosen finish is ready.
+  finishes.forEach(([label, file], index) => {
+    const image = new Image(1672, 941)
+    image.alt = ''
+    image.src = 'assets/' + file + '.webp'
+    image.classList.toggle('current', index === 0)
+    zoom.append(image)
+    const button = document.createElement('button')
+    button.textContent = label
+    button.setAttribute('aria-pressed', index === 0)
+    button.onclick = () => {
+      requested = index
+      const show = () => {
+        if (requested !== index) return
+        for (const layer of zoom.children) layer.classList.toggle('current', layer === image)
+        for (const item of controls.children) item.setAttribute('aria-pressed', item === button)
+      }
+      if (image.complete && image.naturalWidth) show()
+      else image.onload = show
+    }
+    controls.append(button)
+  })
+}
+
+function zoomCapture(event) {
+  const button = event.currentTarget
+  const image = button.firstElementChild
+  const rect = image.getBoundingClientRect()
+  if (!rect.width || !rect.height) return
+  const x = event.detail ? (event.clientX - rect.left) / rect.width : .5
+  const y = event.detail ? (event.clientY - rect.top) / rect.height : .5
+  const enlarged = button.classList.toggle('big')
+  button.setAttribute('aria-pressed', enlarged)
+  // Place the point the visitor pressed at the centre of the scrollable image.
+  button.scrollLeft = enlarged ? x * image.offsetWidth - button.clientWidth / 2 : 0
+  button.scrollTop = enlarged ? y * image.offsetHeight - button.clientHeight / 2 : 0
+}
+
 function draw(view){
  destroy()
  const id=current.id
  for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',b.dataset.view===view)
  host.className='preview-content'
  if(view==='capture'){
- host.innerHTML='<button class="zoom" aria-label="Изменить масштаб"><img src="large/'+id+'.webp" alt="'+current.name+'"></button>'
- host.firstChild.onclick=e=>e.currentTarget.classList.toggle('big')
+ host.innerHTML='<button class="zoom" aria-label="Изменить масштаб" aria-pressed="false"><img src="large/'+id+'.webp" alt="'+current.name+'"></button>'
+ host.firstChild.onclick=zoomCapture
  }else if(id==='ATLANT-Finance'&&window.mountFinance){
  host.innerHTML='<div class="finance-box"></div>';clean=window.mountFinance(host.firstChild)
  }else if(id==='FORMA-Game'){
@@ -28,13 +84,7 @@ function draw(view){
  const v=host.firstChild;v.muted=true;if(!matchMedia('(prefers-reduced-motion: reduce)').matches)v.play().catch(()=>{})
  clean=()=>v.pause()
  }else if(id==='SONIQ'){
- host.innerHTML='<div class="product"><button class="zoom" aria-label="Увеличить наушники"><img src="assets/soniq1.webp" alt="PULSE X"></button><div></div></div>'
- q('.product .zoom').onclick=e=>e.currentTarget.classList.toggle('big')
- ;['Лёд','Синий','Обсидиан'].forEach((name,i)=>{
- const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',i===0)
- b.onclick=()=>{q('.product img').src='assets/'+['soniq1','soniq2','SONIQ'][i]+'.webp';for(const el of b.parentNode.children)el.setAttribute('aria-pressed',el===b)}
- q('.product div').append(b)
- })
+ product()
  }else if(window.mountDemo)clean=window.mountDemo(host,id)
  else draw('capture')
 }
@@ -45,7 +95,11 @@ window.showProject=p=>{
  const short=window.visibleWorks?.length===1
  q('.project-actions').hidden=!!short
 }
-for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>draw(b.dataset.view)
+for (const b of document.querySelectorAll('[data-view]')) {
+  b.onclick = () => {
+    if (b.getAttribute('aria-pressed') !== 'true') draw(b.dataset.view)
+  }
+}
 function shift(n){const all=window.visibleWorks||projects;showProject(all[(all.indexOf(current)+all.length+n)%all.length])}
 q('[data-next]').onclick=()=>shift(1);q('[data-previous]').onclick=()=>shift(-1)
 const form = q('#services')

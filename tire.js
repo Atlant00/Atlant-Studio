@@ -174,7 +174,8 @@
         const s=Math.min(u,1-u), t=Math.min(v,1-v);
         const shoulder=a===2;
         const edge=shoulder ? 1-ease(.74,1,outer)*.3 : 1;
-        const curve=a===0 ? -.57*u+.1*u*u :
+        // Continue the diagonal folds of the SONIQ cushion into the centre rib.
+        const curve=a===0 ? .81*u-.1*u*u-.58 :
           (shoulder ? -.82*outer+.65*outer*outer : -.56*outer+.12*outer*outer);
         const width=a===0 ? .010 : shoulder ? .093-.052*outer : .067-.058*ease(.24,.86,outer);
         const angle=(shift+curve+mix(width*.5,1-width*.5,v))*pitch;
@@ -254,7 +255,7 @@
     uniform vec3 camera;
     uniform mat3 view;
     uniform vec2 projection, centre, invSize;
-    uniform float spin, fill, morph, roll;
+    uniform float spin, fill, morph, roll, closeup;
     uniform sampler2D grain, lettering, asphalt;
     in vec3 P,N;
     in vec4 surface;
@@ -410,6 +411,18 @@
       float ao=surface.w*(.14+.86*smoothstep(-1.,-.51,P.y));
       vec3 rgb=surface.z<1.5 ? rubber(n,V,ao,surface.z>.5) : metal(n,V,ao,surface.z);
       rgb*=fill;
+      if(closeup>0.) {
+        // Carry the soft highlight and angled grain across the cut into rubber.
+        // Coordinates rotate with the mould, keeping the texture fixed on the tread.
+        vec2 st=vec2(P.x,P.y*cos(spin)-P.z*sin(spin));
+        vec2 fold=mat2(.84,-.54,.54,.84)*st;
+        float leather=texture(grain,fold*vec2(2.,16.)).x-.5;
+        float dust=texture(grain,st*37.).y-.5;
+        vec2 d=(screen-vec2(.35,.68))*vec2(3.9,1.9);
+        float softbox=exp(-dot(d,d));
+        vec3 light=vec3(.96,.98,1.)*(.041+.124*softbox+.067*leather+.05*dust);
+        rgb+=closeup*light*ao;
+      }
       if(morph>0.) {
         vec2 uv=(screen-.5)*vec2(invSize.y/invSize.x,1.)*.3355+.5;
         float grainValue=texture(asphalt,vec2(uv.x,1.-uv.y+roll)).r;
@@ -473,7 +486,9 @@
     const fs=attach(gl.FRAGMENT_SHADER,fragment);
     gl.linkProgram(program);
     const parts=[];
-    for (const [build,instances,limit] of [[buildCarcass,1,18000],[buildSpokes,5,640],[buildTread,pitchCount,768]]) {
+    // Draw the raised tread first. Early depth testing can skip the rubber
+    // backing and metal behind it during the full-screen macro shots.
+    for (const [build,instances,limit] of [[buildTread,pitchCount,768],[buildCarcass,1,18000],[buildSpokes,5,640]]) {
       const geometry=batch(limit);
       build(geometry);
       parts.push(geometry.upload(gl,instances));
@@ -483,7 +498,7 @@
     }
     gl.useProgram(program);
     const u={};
-    for(const name of ['spin','spacing','projection','centre','view','camera','invSize','fill','morph','roll']){
+    for(const name of ['spin','spacing','projection','centre','view','camera','invSize','fill','morph','roll','closeup']){
       u[name]=gl.getUniformLocation(program,name);
     }
     function texture(name,unit) {
@@ -525,8 +540,9 @@
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.CULL_FACE);
     const matrix=new Float32Array(9);
-    return (t,aspect)=>{
-      gl.viewport(0,0,canvas.width,canvas.height);
+    return (t,aspect,warm=false)=>{
+      const w=warm?32:canvas.width, h=warm?32:canvas.height;
+      gl.viewport(0,0,w,h);
       gl.clear(gl.DEPTH_BUFFER_BIT);
       const vertical=aspect<=.9;
       const frame=vertical ? Math.min(.56,.90*aspect) : Math.min(.82,.50*aspect);
@@ -553,9 +569,10 @@
       gl.uniform3f(u.camera,sin*d,ny*d,nz*d);
       gl.uniform2f(u.projection,lens/aspect,lens);
       gl.uniform2f(u.centre,vertical?0:.32*frameMix,(vertical?.30:.02)*frameMix);
-      gl.uniform2f(u.invSize,1/canvas.width,1/canvas.height);
+      gl.uniform2f(u.invSize,1/w,1/h);
       gl.uniform1f(u.spin,.31-.43*ease(.01,.48,t)-1.44*ease(.43,1.12,t));
       gl.uniform1f(u.fill,.41+.59*ease(.05,.24,t));
+      gl.uniform1f(u.closeup,1-ease(.025,.185,t));
       gl.uniform1f(u.morph,ease(.825,1,t));
       // The next camera travels at ten metres per unit of road progress.
       // Match the exact 2 m asphalt repeat over the 2% overlap of both scenes.
@@ -563,7 +580,7 @@
       for(const {vao,instances,count} of parts) {
         gl.bindVertexArray(vao);
         gl.uniform1f(u.spacing,TAU/instances);
-        gl.drawElementsInstanced(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0,instances);
+        gl.drawElementsInstanced(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0,warm?1:instances);
       }
       gl.bindVertexArray(null);
       gl.uniform1f(u.spacing,-1);
@@ -575,8 +592,9 @@
   let width=0, height=0, scale=1, samples=0, elapsed=0, lastTime=0;
   function size() {
     if(!paint || !width || !height) return;
-    canvas.width=Math.round(width*scale);
-    canvas.height=Math.round(height*scale);
+    const w=Math.round(width*scale), h=Math.round(height*scale);
+    if(canvas.width!==w) canvas.width=w;
+    if(canvas.height!==h) canvas.height=h;
     dirty=true;
   }
   function resize() {
@@ -587,7 +605,7 @@
     scale=Math.min(devicePixelRatio||1,2.1,Math.sqrt(1760000/(w*h)));
     size();
   }
-  function prepare() {
+  function initialize() {
     if(attempted) return;
     attempted=true;
     const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'default'});
@@ -604,8 +622,15 @@
       console.warn('APEX 3D',error);
     }
   }
+  function prepare() {
+    if(attempted) return;
+    initialize();
+    // app.js calls this at idle. A 32px offscreen pass with one instance
+    // per batch warms WebKit's first-draw pipelines before the transition.
+    if(paint && width && height) paint(0,aspect,true);
+  }
   function render(t,time) {
-    prepare();
+    initialize();
     if(!dirty && t===lastT) return;
     lastT=t;
     dirty=false;

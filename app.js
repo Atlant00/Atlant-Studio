@@ -88,7 +88,7 @@ function setupJourney() {
   const stage = $('.stage'), journey = $('.journey');
   const hero = $('.hero'), money = $('.money'), audio = $('.audio'), tire = $('.tire'), road = $('.highway');
   const rail = $('.rail'), lead = $('.lead'), scene = $('.scene'), controls = $('.controls');
-  const phone = $('.phone-shell'), light = $('.finance-atmosphere'), graph = $('.graph');
+  const phone = $('.phone-shell'), atmosphere = $('#studio'), colorName = $('.swatches b'), light = $('.finance-atmosphere'), graph = $('.graph');
   const financeStory = $('.money .story'), soundStory = $('.audio .story'), tireStory = $('.tire .story');
   const stops = [...document.querySelectorAll('.stops button')];
   const colors = [...document.querySelectorAll('.swatches button')];
@@ -112,6 +112,27 @@ function setupJourney() {
   $('.next').onclick = () => change(1);
 
   let range = 1, top = 0, portrait, y = 0, frame = 0, last = 0, active = -1, swatch = -1;
+  let phoneX, phoneY, vh, vw, footerDirty=true;
+  const idle = fn => {
+    if (window.requestIdleCallback) requestIdleCallback(fn, {timeout: 600});
+    else requestAnimationFrame(fn);
+  };
+  let preheated = 0;
+  // Stagger the three GPU uploads. A direct jump can always render on demand.
+  function warm(t) {
+    if (preheated < 1 && t > .035) {
+      preheated=1;
+      idle(()=>window.soniqScene?.prepare());
+    }
+    if (preheated < 2 && t > .29) {
+      preheated=2;
+      idle(()=>window.wheelScene?.prepare());
+    }
+    if (preheated < 3 && t > .48) {
+      preheated=3;
+      idle(()=>window.autobahn?.prepare());
+    }
+  }
   let previousT = -1, manual = 0, resized = true;
   const targets = [.158,.361,.652];
   const tones = [.361,.441,.514];
@@ -145,14 +166,15 @@ function setupJourney() {
     const still = simple.matches;
     if (previousT===t) return;
     previousT=t;
+    if (!still && t < 1) warm(t);
     const exitHero = still?0:ease(t,0,.105);
     const enter = still?1:ease(t,.014,.134);
     const exit = still?0:ease(t,.196,.329);
     const swap = still?0:ease(t,.268,.34);
     const zoom = still?0:ease(t,.518,.611);
     const rubber = still?0:ease(t,.58,.612);
-    const wheelT = still?.34:map(t,.584,.784);
-    const roadT = still?.41:map(t,.78,1);
+    const wheelT = still ? .34 : map(t,.584,.784);
+    const roadT = still ? .41 : map(t,.78,1);
     const asphalt = still?0:ease(t,.780,.784);
     const fade = still?0:ease(roadT,.852,1);
     const index = t<.307 ? 0 : t<.59 ? 1 : 2;
@@ -171,11 +193,21 @@ function setupJourney() {
     if(still || t<.345) {
       light.style.opacity=1-swap;
       graph.style.opacity=(1-swap)*.62;
-      graph.style.strokeDashoffset=1-ease(still?.21:t,.044,.21);
+      graph.style.strokeDashoffset=1-ease(still ? .21 : t,.044,.21);
       const arc=Math.sin(exit*Math.PI);
-      const x=(portrait?62:83)*exit*exit-arc*5;
+      const x=(portrait?77:86)*exit*exit-arc*5;
       const z=arc*36-18*(1-enter)-exit*12;
       const lift=(1-enter)*48-arc*8+exit*12;
+      // WebKit can flatten the live screen into a mirrored layer during a turn.
+      // Test the plane normal against the perspective eye, including the lateral arc.
+      const yaw=(179*exit-32*(1-enter))*Math.PI/180;
+      const roll=(-16*(1-enter)+8*arc)*Math.PI/180;
+      const pitch=(12*(1-enter)-10*arc)*Math.PI/180;
+      const nx=Math.cos(roll)*Math.sin(yaw)*Math.cos(pitch)+Math.sin(roll)*Math.sin(pitch);
+      const ny=Math.sin(roll)*Math.sin(yaw)*Math.cos(pitch)-Math.cos(roll)*Math.sin(pitch);
+      const nz=Math.cos(yaw)*Math.cos(pitch);
+      const facing=nx*(phoneX-x*vw)+ny*(phoneY-lift*vh)+nz*(145-z)*vh;
+      phone.classList.toggle('rear',facing<0);
       phone.style.transform='translate3d(calc(-50% + '+x+'vw),calc(-50% + '+lift+'svh),'+z+'svh) rotateZ('+(-16*(1-enter)+8*arc)+'deg) rotateY('+(179*exit-32*(1-enter))+'deg) rotateX('+(12*(1-enter)-10*arc)+'deg)';
       const textIn=still?1:ease(t,.068,.122), textOut=still?0:ease(t,.197,.26);
       story(financeStory,textIn*(1-textOut),9*(1-textIn)-7*textOut);
@@ -188,27 +220,25 @@ function setupJourney() {
       if (color!==swatch) {
         swatch=color;
         colors.forEach((b,i)=>b.setAttribute('aria-pressed',color===i));
-        $('.swatches b').textContent=['White / Ice','Blue','Black / Obsidian'][color];
+        colorName.textContent=['White / Ice','Blue','Black / Obsidian'][color];
       }
       window.soniqScene.render(hue,zoom,still?1:swap);
       const textIn=still?1:ease(t,.302,.35), textOut=still?0:ease(t,.519,.562);
       story(soundStory,textIn*(1-textOut),7*(1-textIn)-12*textOut);
     }
 
-    if (still || (t>.40 && t<.8)) window.wheelScene?.prepare();
     show(tire,still?1:(asphalt<1?rubber:0),still || (wheelT>.14 && wheelT<.56));
     if (still || (rubber>0&&asphalt<1)) {
       window.wheelScene?.render(wheelT,time);
       const textIn=ease(wheelT,.115,.239), textOut=ease(wheelT,.415,.576);
       story(tireStory,textIn*(1-textOut),6*(1-textIn)-7*textOut);
     }
-    if(still || t>.60) window.autobahn?.prepare();
     show(road,still?1:asphalt*(1-fade),still || (asphalt>.5&&fade<.8));
     if (still || (asphalt>0&&fade<1)) window.autobahn?.render(roadT,time);
     const railOpacity = ease(t,.084,.127) * (1-ease(t,.523,.56)) +
       ease(wheelT,.16,.245)*(1-ease(wheelT,.413,.55));
     show(rail,still?0:railOpacity,!still && railOpacity>.4);
-    $('#studio').style.opacity=still?1:ease(roadT,.83,.998);
+    atmosphere.style.opacity=still ? 1 : ease(roadT,.83,.998);
   }
   function tick(time) {
     frame=0;
@@ -219,19 +249,27 @@ function setupJourney() {
       range=Math.max(1,journey.offsetHeight-stage.offsetHeight);
       top=journey.getBoundingClientRect().top+scrollY;
       portrait=matchMedia('(max-aspect-ratio:9/10)').matches;
+      vw=stage.clientWidth/100;
+      vh=range/650;
+      phoneX=stage.clientWidth*.5-phone.offsetLeft;
+      phoneY=money.clientHeight*.47-phone.offsetTop;
       window.soniqScene?.resize();
       window.wheelScene?.resize();
       window.autobahn?.resize();
-      window.finale?.resize();
+      footerDirty=true;
       previousT=-1;
       resized=false;
       y=target;
+    }
+    if (footerDirty) {
+      window.finale?.resize();
+      footerDirty=false;
     }
     // Time-based damping, independent of display refresh. No wheel/touch interception.
     const delta=target-y;
     if (simple.matches || Math.abs(delta)<.3 || Math.abs(delta)>range*.245) y=target;
     else y+=delta*(1-Math.exp(-dt/46));
-    render(clamp((y-top)/range),time);
+    render(simple.matches ? 0 : clamp((y-top)/range),time);
     window.finale?.render(y,time);
     if(y!==target) schedule();
     else last=0;
@@ -243,7 +281,10 @@ function setupJourney() {
   new ResizeObserver(resize).observe(journey);
   new ResizeObserver(resize).observe(document.body);
   addEventListener('scroll',schedule,{passive:true});
-  addEventListener('resize',resize,{passive:true});
+  // Expanding Safari toolbars fire resize without changing the stable stage.
+  // Leave the WebGL buffers intact unless the actual scene dimensions change.
+  new ResizeObserver(resize).observe(stage);
+  addEventListener('resize',()=>{footerDirty=true; schedule()},{passive:true});
   addEventListener('pageshow',resize);
   document.addEventListener('visibilitychange',resize);
   simple.addEventListener('change',resize);
