@@ -25,9 +25,9 @@ setupJourney();
 
 function setupJourney() {
   const stage = $('.stage'), journey = $('.journey');
-  const hero = $('.hero'), money = $('.money'), audio = $('.audio'), tire = $('.tire'), road = $('.highway');
+  const hero = $('.hero'), money = $('.money'), audio = $('.audio'), tire = $('.tire');
   const lead = $('.lead'), scene = $('.scene'), controls = $('.controls');
-  const phone = $('.phone-shell'), atmosphere = $('#studio'), colorName = $('.swatches b'), light = $('.finance-atmosphere'), graph = $('.graph');
+  const phone = $('.phone-shell'), colorName = $('.swatches b'), light = $('.finance-atmosphere'), graph = $('.graph');
   const financeStory = $('.money .story'), soundStory = $('.audio .story');
   const colors = [...document.querySelectorAll('.swatches button')];
   const simple = matchMedia('(prefers-reduced-motion: reduce)');
@@ -49,123 +49,130 @@ function setupJourney() {
   $('.prev').onclick = () => change(-1);
   $('.next').onclick = () => change(1);
 
-  let range = 1, top = 0, portrait, y = 0, frame = 0, last = 0, swatch = -1;
-  let phoneX, phoneY, vh, vw, footerDirty=true;
-  const idle = fn => {
-    if (window.requestIdleCallback) requestIdleCallback(fn, {timeout: 600});
-    else requestAnimationFrame(fn);
-  };
-  let preheated = 0;
-  // Stagger the three GPU uploads. A direct jump can always render on demand.
-  function warm(t) {
-    if (preheated < 1 && t > .035) {
-      preheated=1;
-      idle(()=>window.soniqScene?.prepare());
-    }
-    if (preheated < 2 && t > .201) {
-      preheated=2;
-      idle(()=>window.wheelScene?.prepare());
-    }
-    if (preheated < 3 && t > .345) {
-      preheated=3;
-      idle(()=>window.autobahn?.prepare());
-    }
+  let range=1, portrait, frame=0, swatch=-1, phoneX, phoneY, vh, vw;
+  let resized=true, footerDirty=true, previousT=-1, manual=0;
+  // Position the native scrollbar once per shot, never once per frame. The
+  // sticky stage has no moving layout while the compositor runs a transition.
+  const shots=[0,.158,.366,.655,.746];
+  const last=shots.length-1;
+  let current=0, pose=0, travel=null, queued=0, lastWheel=-500, wheelSign=0;
+  const film=window.wheelFilm;
+  const finance=window.mountFinance($('[data-finance]'));
+  const word=$('.tread-word');
+  const stopY=i=>Math.round(i*range/last);
+  function finish(index) {
+    current=index;
+    pose=shots[index];
+    travel=null;
+    film.rest(index);
+    if(index===1) finance.resume();
+    else finance.pause();
+    render(pose);
   }
-  let previousT = -1, manual = 0, resized = true;
-  // One short wheel gesture advances to a composed shot. Touch keeps native
-  // momentum and settles only after the finger and the browser have stopped.
-  const shots = [0, .158, .366, .655, .883, 1];
-  let travel, settled = 0, lastWheel = 0, wheelDirection = 0, pending = 0;
-  let finger = null, touchStart = 0, settleTimer;
-  const nearest = t => shots.reduce((best, x, i) =>
-    Math.abs(t-x) < Math.abs(t-shots[best]) ? i : best, 0);
-  function seek(t) {
-    const start = scrollY;
-    const end = Math.round(top + range*t);
-    const long = t === .883 || (t === .655 && start > end);
-    const duration = Math.max(260, Math.min(1, Math.abs(end-start)/(range*.12)) *
-      (long ? 1480 : t===.655 || t===1 ? 1080 : 810));
-    travel = {start, end, duration, since: performance.now()};
-    settled = nearest(t);
+  function move(index) {
+    if(index<0 || index>last || simple.matches) return;
+    if(index===current && !travel) return;
+    const origin=current;
+    const pair=Math.max(origin,index);
+    const duration=[0,850,1020,1680,1380][pair];
+    current=index;
+    travel={from:pose, to:shots[index], elapsed:0, duration, pair,
+      reverse:origin>index, started:false, previous:0};
+    finance.pause();
+    if(index===1) film.prepare('reveal');
+    if(index===2) film.prepare('detail');
+    if(index===3) film.prepare('reveal-back');
+    if(index===4) film.prepare('detail-back');
+    scrollTo({top:stopY(index),behavior:'instant'});
     schedule();
   }
-  function advance(dir) {
-    const from = travel ? settled : nearest((scrollY-top)/range);
-    const next = Math.max(0, Math.min(shots.length-1,from + dir));
-    if (from !== next) seek(shots[next]);
+  function canMove(dir) {
+    if(simple.matches || scrollY>range+1 || scrollY<0) return false;
+    return !!travel || (dir>0 ? current<last : current>0);
   }
-  addEventListener('wheel', e=>{
-    if (simple.matches || e.ctrlKey || e.metaKey || Math.abs(e.deltaX)>Math.abs(e.deltaY) ||
-      !e.deltaY || e.target.closest('input') || !e.cancelable) return;
-    const dir = Math.sign(e.deltaY);
-    const pos = (scrollY-top)/range;
-    if (pos > 1.001 || (pos>=.999 && dir>0) || (pos<=0 && dir<0)) return;
-    e.preventDefault();
+  function advance(dir) {
+    if(travel) {
+      // Ignore the trackpad tail. Keep at most one new, distinct gesture.
+      queued=dir;
+      return;
+    }
+    move(current+dir);
+  }
+  let wheelSum=0;
+  addEventListener('wheel',e=>{
+    if(e.ctrlKey || e.metaKey || e.shiftKey || !e.cancelable ||
+      Math.abs(e.deltaX)>Math.abs(e.deltaY) || !e.deltaY || e.target.closest('input')) return;
+    const dir=Math.sign(e.deltaY);
     const now=performance.now();
-    const fresh=now-lastWheel>150 || wheelDirection!==dir;
+    const fresh=now-lastWheel>145 || dir!==wheelSign;
     lastWheel=now;
-    if (fresh) pending=0;
-    if (travel && dir===wheelDirection && now-travel.since<travel.duration*.73) return;
-    if (!fresh && pending===Infinity) return;
-    wheelDirection=dir;
-    pending+=Math.abs(e.deltaY)*(e.deltaMode ? 30 : 1);
-    if(pending>=7) {
-      pending=Infinity;
+    wheelSign=dir;
+    if(fresh) wheelSum=0;
+    if(!canMove(dir)) {
+      if(!simple.matches && scrollY<=range+1 && !fresh && wheelSum===Infinity) e.preventDefault();
+      return;
+    }
+    e.preventDefault();
+    if(wheelSum===Infinity) return;
+    wheelSum+=Math.abs(e.deltaY)*(e.deltaMode ? 30 : 1);
+    if(wheelSum>=7) {
+      wheelSum=Infinity;
       advance(dir);
     }
   },{passive:false});
-  addEventListener('touchstart', e=>{
-    travel=null;
-    clearTimeout(settleTimer);
-    touchStart=scrollY;
-    finishTouch=false;
-    finger=e.touches.length===1 && !simple.matches && scrollY<=top+range+1 ? e.touches[0].clientY : null;
-  },{passive:true});
-  let finishTouch=false;
-  function settle() {
-    clearTimeout(settleTimer);
-    if (!finishTouch || travel || simple.matches) return;
-    settleTimer=setTimeout(()=>{
-      finishTouch=false;
-      if (scrollY>top+range+1 || travel) return;
-      const dir = Math.sign(scrollY-touchStart);
-      const origin=nearest((touchStart-top)/range);
-      let destination=nearest((scrollY-top)/range);
-      if (destination===origin && Math.abs(scrollY-touchStart)>14)
-        destination=Math.max(0,Math.min(shots.length-1,origin+dir));
-      seek(shots[destination]);
-    },95);
-  }
-  addEventListener('touchend', e=>{
-    finishTouch=finger!==null && Math.abs(finger-e.changedTouches[0].clientY)>12;
+
+  // A short vertical swipe starts exactly one shot. There is no second
+  // correction after native inertia, and pinching/edge navigation remain native.
+  let finger=null;
+  stage.addEventListener('touchstart',e=>{
     finger=null;
-    settle();
+    if(simple.matches || e.touches.length!==1 || scrollY>range+1) return;
+    const {clientX:x,clientY:y}=e.touches[0];
+    if(x>20 && x<innerWidth-20) finger={x,y,used:false};
   },{passive:true});
-  addEventListener('touchcancel',()=>{finger=null;finishTouch=false});
-  addEventListener('scroll',settle,{passive:true});
-  addEventListener('keydown', e=>{
-    if (simple.matches || e.target.closest('button,input,summary,a') || e.altKey || e.metaKey || e.ctrlKey) return;
-    const dir = ['PageDown','ArrowDown',' '].includes(e.key) ? 1 :
-      ['PageUp','ArrowUp'].includes(e.key) ? -1 : 0;
-    if (!dir || scrollY>top+range+1 || (dir>0 && scrollY>=top+range-1)) return;
+  stage.addEventListener('touchmove',e=>{
+    if(!finger || e.touches.length!==1 || !e.cancelable) return;
+    const dy=finger.y-e.touches[0].clientY;
+    if(!finger.used && (Math.abs(dy)<Math.abs(finger.x-e.touches[0].clientX) ||
+        !canMove(Math.sign(dy)))) {finger=null;return}
     e.preventDefault();
-    if (!e.repeat) advance(dir);
+    if(!finger.used && Math.abs(dy)>=13) {
+      finger.used=true;
+      advance(Math.sign(dy));
+    }
+  },{passive:false});
+  stage.addEventListener('touchend',()=>{finger=null},{passive:true});
+  stage.addEventListener('touchcancel',()=>{finger=null},{passive:true});
+  addEventListener('keydown',e=>{
+    if(e.target.closest('input,summary,a,textarea') || e.altKey || e.ctrlKey || e.metaKey ||
+       (e.key===' ' && e.target.closest('button'))) return;
+    const dir=['PageDown','ArrowDown',' '].includes(e.key) ? (e.shiftKey?-1:1) :
+      ['PageUp','ArrowUp'].includes(e.key) ? -1 : 0;
+    if(!dir || !canMove(dir)) return;
+    e.preventDefault();
+    if(!e.repeat)advance(dir);
   });
   document.querySelectorAll('[data-go]').forEach(button=>button.onclick=()=>{
-    travel=null;
-    finishTouch=false;
+    queued=0;
     const id=button.dataset.go;
-    if (id==='featured' && !simple.matches) return seek(shots[1]);
+    if(id==='featured' && !simple.matches) return move(1);
     const section=document.getElementById(id);
+    travel=null;
+    film.stop();
     section.scrollIntoView({behavior:'instant',block:'start'});
-    if (id!=='top') {
+    if(id!=='top'){
       section.tabIndex=-1;
       section.focus({preventScroll:true});
     }
+    schedule();
   });
   colors.forEach((b,i)=> b.onclick=()=>{
-    if (simple.matches) { manual=i; previousT=-1; schedule(); }
-    else seek([.366,.441,.509][i]);
+    if(travel) return;
+    manual=i;
+    if(simple.matches) {previousT=-1;render(0);return}
+    const to=[.366,.441,.509][i];
+    travel={from:pose,to,duration:420,elapsed:0,pair:0,previous:0};
+    schedule();
   });
 
   function show(node, alpha, enabled) {
@@ -180,23 +187,19 @@ function setupJourney() {
     node.style.transform = 'translate3d(0,'+shift+'svh,0)';
     if (node.inert !== (opacity < .3)) node.inert = opacity < .3;
   }
-  function render(t, time) {
+  function render(t) {
     const still = simple.matches;
     if (previousT===t) return;
     previousT=t;
-    if (!still && t < 1) warm(t);
     const exitHero = still?0:ease(t,0,.105);
     const enter = still?1:ease(t,.014,.134);
     const exit = still?0:ease(t,.196,.329);
     const swap = still?0:ease(t,.248,.322);
     const zoom = still?0:ease(t,.518,.611);
-    const rubber = still?0:ease(t,.55,.611);
-    const wheelT = still ? .34 : map(t,.566,.784);
-    const roadT = still ? .41 : map(t,.78,1);
-    const asphalt = still?0:ease(t,.780,.784);
-    const fade = still?0:ease(roadT,.852,1);
+    const rubber = still?0:ease(t,.553,.581);
+    const wheelT = still ? .37 : t<=.655 ? .37*map(t,.566,.655) : .37+.455*map(t,.655,.746);
     show(hero,1-exitHero,exitHero<.62);
-    window.chromeLoop?.progress(exitHero);
+    window.chromeLoop?.progress(exitHero>0?1:0);
     if(exitHero<1) {
       lead.style.transform = 'translate3d(0,'+(-16*exitHero)+'svh,0)';
       scene.style.transform = 'scale('+(1+.48*exitHero)+') translateX('+(-12*exitHero)+'%)';
@@ -243,70 +246,100 @@ function setupJourney() {
       story(soundStory,textIn*(1-textOut),7*(1-textIn)-12*textOut);
     }
 
-    show(tire,still?1:(asphalt<1?rubber:0),still || (wheelT>.14 && wheelT<.56));
-    if (still || (rubber>0&&asphalt<1)) {
-      window.wheelScene?.render(wheelT,time);
+    show(tire,still?1:rubber,false);
+    if(still || rubber>0) {
+      film.pose(wheelT);
+      const reveal=still?1:ease(t,.722,.746);
+      word.style.opacity=reveal;
+      word.style.transform='translate3d(0,'+((1-reveal)*5)+'svh,0)';
     }
-    show(road,still?1:asphalt*(1-fade),still || (asphalt>.5&&fade<.8));
-    if (still || (asphalt>0&&fade<1)) window.autobahn?.render(roadT,time);
-    atmosphere.style.opacity=still ? 1 : ease(roadT,.83,.998);
   }
+
   function tick(time) {
     frame=0;
-    const moving = !!travel;
-    if (travel) {
-      const {start,end,since,duration}=travel;
-      const phase=clamp((time-since)/duration);
-      scrollTo({top:start+(end-start)*(.5-.5*Math.cos(Math.PI*phase)),behavior:'instant'});
-      if (phase>=1) travel=null;
-    }
-    const target=Math.max(0,scrollY);
-    const dt=last?Math.min(80,time-last):16;
-    last=time;
-    if (resized) {
+    if(resized) {
       range=Math.max(1,journey.offsetHeight-stage.offsetHeight);
-      top=journey.getBoundingClientRect().top+scrollY;
       portrait=matchMedia('(max-aspect-ratio:9/10)').matches;
       vw=stage.clientWidth/100;
       vh=stage.clientHeight/100;
       phoneX=stage.clientWidth*.5-phone.offsetLeft;
       phoneY=money.clientHeight*.47-phone.offsetTop;
-      window.soniqScene?.resize();
-      window.wheelScene?.resize();
-      window.autobahn?.resize();
-      footerDirty=true;
+      window.soniqScene.resize();
       previousT=-1;
       resized=false;
-      y=target;
     }
-    if (footerDirty) {
-      window.finale?.resize();
+    if(footerDirty) {
+      window.finale.resize();
       footerDirty=false;
     }
-    // Dampen native scrolling only. Programmatic shots already have easing.
-    const delta=target-y;
-    if (moving || simple.matches || Math.abs(delta)<.3 || Math.abs(delta)>range*.245) y=target;
-    else y+=delta*(1-Math.exp(-dt/78));
-    render(simple.matches ? 0 : clamp((y-top)/range),time);
-    window.finale?.render(y,time);
-    if(y!==target || travel) schedule();
-    else last=0;
+    const y=Math.max(0,scrollY);
+    const index=Math.round(clamp(y/range)*last);
+    if(simple.matches) {
+      travel=null;
+      queued=0;
+      film.stop();
+      if(previousT!==0)finance.resume();
+      render(0);
+    } else if(!travel || y>range+2 || index!==current) {
+      if(current!==index || previousT<0 || travel) {
+        queued=0;
+        finish(index);
+      }
+    } else {
+      const job=travel;
+      // Use animation time (not integer scrollY). Never jump across several
+      // poses after a slow frame, initial decode or a background tab.
+      job.elapsed+=job.previous ? Math.min(96,time-job.previous) : 0;
+      job.previous=time;
+      const phase=clamp(job.elapsed/job.duration);
+      const progress=.5-.5*Math.cos(Math.PI*phase);
+      pose=job.from+(job.to-job.from)*progress;
+      if(job.pair===3) {
+        const forward=job.reverse ? 1-phase : phase;
+        const cut=.385;
+        pose=forward<cut ? job.from+(job.to-job.from)*progress :
+          .566+.089*map(forward,cut,1);
+        // Keep the colour sweep and cushion exit continuous into the first frame.
+        if(forward<cut) {
+          const start=job.reverse?job.to:job.from;
+          pose=start+(.566-start)*ease(forward,0,cut);
+        }
+        if(!job.started && (job.reverse || forward>=cut)){
+          job.started=true;
+          film.play(job.reverse?'reveal-back':'reveal');
+        }
+      } else if(job.pair===4 && !job.started) {
+        job.started=true;
+        film.play(job.reverse?'detail-back':'detail');
+      }
+      render(pose);
+      if(phase===1){
+        if(job.pair===0) travel=null;
+        else finish(current);
+        const dir=queued;
+        queued=0;
+        if(dir)advance(dir);
+      }
+    }
+    window.finale.render(y,time);
+    if(travel)schedule();
   }
-  function schedule() {
-    if(!frame&&!document.hidden) frame=requestAnimationFrame(tick);
+  function schedule(){
+    if(!frame && !document.hidden) frame=requestAnimationFrame(tick);
   }
-  function resize() {resized=true; schedule()}
+  function resize(){resized=true;footerDirty=true;schedule()}
   new ResizeObserver(resize).observe(journey);
-  new ResizeObserver(()=>{footerDirty=true; schedule()}).observe(document.body);
-  addEventListener('scroll',schedule,{passive:true});
-  // Expanding Safari toolbars fire resize without changing the stable stage.
-  // Leave the WebGL buffers intact unless the actual scene dimensions change.
   new ResizeObserver(resize).observe(stage);
-  addEventListener('resize',()=>{footerDirty=true; schedule()},{passive:true});
+  new ResizeObserver(()=>{footerDirty=true;schedule()}).observe(document.body);
+  addEventListener('scroll',schedule,{passive:true});
+  addEventListener('resize',()=>{footerDirty=true;schedule()},{passive:true});
   addEventListener('pageshow',resize);
-  document.addEventListener('visibilitychange',resize);
+  document.addEventListener('visibilitychange',()=>{
+    if(travel)travel.previous=0;
+    schedule();
+  });
   simple.addEventListener('change',resize);
   document.fonts.ready.then(resize);
   tick(performance.now());
-  if (location.hash==='#featured' && !simple.matches) seek(shots[1]);
+  if(location.hash==='#featured' && !simple.matches) move(1);
 }

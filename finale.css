@@ -320,7 +320,7 @@
   width: 100%;
 }
 .idea-lit {
-  filter: blur(.6px);
+  pointer-events:none;
   position: absolute;
   inset: 0;
 }

@@ -24,23 +24,21 @@
     />
     <meta name="theme-color" content="#050608" />
     <link rel="icon" href="icon.png" />
-    <link rel="stylesheet" href="style.css?v=6.0.0" />
-    <link rel="stylesheet" href="journey.css?v=6.0.0" />
-    <link rel="stylesheet" href="tire.css?v=6.0.0" />
-    <link rel="stylesheet" href="road.css?v=6.0.0" />
-    <link rel="stylesheet" href="finale.css?v=6.0.0" />
-    <link rel="stylesheet" href="finance.css?v=6.0.0">
+    <link rel="stylesheet" href="style.css?v=7.0.0" />
+    <link rel="stylesheet" href="journey.css?v=7.0.0" />
+    <link rel="stylesheet" href="tire.css?v=7.0.0" />
+    <link rel="stylesheet" href="finale.css?v=7.0.0" />
+    <link rel="stylesheet" href="finance.css?v=7.0.0">
     <link rel="preload" href="manrope-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-    <script defer src="projects.js?v=6.0.0"></script>
-    <script defer src="finance.js?v=6.0.0"></script>
-    <script defer src="hdr.js?v=6.0.0"></script>
-    <script defer src="road.js?v=6.0.0"></script>
-    <script defer src="tire.js?v=6.0.0"></script>
-    <script defer src="soniq.js?v=6.0.0"></script>
-    <script defer src="finale.js?v=6.0.0"></script>
-    <script defer src="crystal.js?v=6.0.0" fetchpriority="high"></script>
-    <script defer src="app.js?v=6.0.0"></script>
+    <script defer src="projects.js?v=7.0.0"></script>
+    <script defer src="finance.js?v=7.0.0"></script>
+    <script defer src="tire.js?v=7.0.0"></script>
+    <script defer src="soniq.js?v=7.0.0"></script>
+    <script defer src="finale.js?v=7.0.0"></script>
+    <script defer src="crystal.js?v=7.0.0" fetchpriority="high"></script>
+    <script defer src="wheel-film.js?v=7.0.0"></script>
+    <script defer src="app.js?v=7.0.0"></script>
   </head>
   <body id="top" class="home">
     <noscript><style>
@@ -50,32 +48,31 @@
       .world{min-height:100vh}
       .money{background:url(assets/finance-hd.webp) 24% center / auto 60% no-repeat}
       .tire{background:#121316 url(assets/wheel-desktop.webp) center / cover}
-      .highway{display:none}
       @media(max-aspect-ratio:9/10){.money{background-position:50% 10%;background-size:auto 50%}}
     </style></noscript>
-    <header class="wrap">
-      <button class="brand" data-go="top" aria-label="Atlant Studio — Главная">
-        <svg viewBox="0 0 52 26" width="52" height="26" fill="none" stroke="currentColor" stroke-width="5.3" aria-hidden="true">
-          <path d="M26 13C20 7 17.5 3 12.6 3a10 10 0 1 0 0 20C21 23 30 3 39.4 3a10 10 0 1 1 0 20c-5.3 0-9.2-5.8-13.4-10Z"/>
-        </svg>
-        <span>ATLANT <b>Studio</b></span>
-      </button>
-      <nav id="links" aria-label="Основная навигация">
-        <button data-go="works">Проекты</button>
-        <button data-go="studio">О студии</button>
-        <button data-go="offer">Услуги</button>
-        <button data-go="process">Этапы</button>
-        <button data-go="faq">FAQ</button>
-      </nav>
-      <button class="contact pill" data-go="contact">Связаться <i data-arrow></i></button>
-      <button class="menu round" aria-label="Меню" aria-controls="links" aria-expanded="false">
-        <span></span>
-      </button>
-    </header>
     <main>
       <div class="journey">
         <div class="stage">
           <section class="world hero" aria-label="ATLANT Studio">
+            <header class="wrap">
+              <button class="brand" data-go="top" aria-label="Atlant Studio — Главная">
+                <svg viewBox="0 0 52 26" width="52" height="26" fill="none" stroke="currentColor" stroke-width="5.3" aria-hidden="true">
+                  <path d="M26 13C20 7 17.5 3 12.6 3a10 10 0 1 0 0 20C21 23 30 3 39.4 3a10 10 0 1 1 0 20c-5.3 0-9.2-5.8-13.4-10Z"/>
+                </svg>
+                <span>ATLANT <b>Studio</b></span>
+              </button>
+              <nav id="links" aria-label="Основная навигация">
+                <button data-go="works">Проекты</button>
+                <button data-go="studio">О студии</button>
+                <button data-go="offer">Услуги</button>
+                <button data-go="process">Этапы</button>
+                <button data-go="faq">FAQ</button>
+              </nav>
+              <button class="contact pill" data-go="contact">Связаться <i data-arrow></i></button>
+              <button class="menu round" aria-label="Меню" aria-controls="links" aria-expanded="false">
+                <span></span>
+              </button>
+            </header>
             <div class="scene" aria-hidden="true">
               <canvas id="stars"></canvas><div id="shards"><img class="gem" src="assets/crystal.webp" alt="" fetchpriority="high"></div>
             </div>
@@ -129,7 +126,6 @@
               <div class="finish ice"><img decoding="async" fetchpriority="low" src="assets/soniq1.webp" alt=""></div>
               <div class="finish blue"><img decoding="async" fetchpriority="low" src="assets/soniq2.webp" alt=""></div>
               <div class="finish obsidian"><img decoding="async" fetchpriority="low" src="assets/SONIQ.webp" alt=""></div>
-              <canvas></canvas>
             </div>
             <div class="wrap story">
               <p class="word">
@@ -151,11 +147,11 @@
             </div>
           </section>
           <section class="world tire" aria-label="Колесо в гараже">
-            <canvas aria-hidden="true"></canvas>
-          </section>
-          <section class="world highway" aria-label="Автобан">
-            <p class="sr">КАЖЕТСЯ.</p>
-            <canvas aria-hidden="true"></canvas>
+            <div class="wheel-film" aria-hidden="true">
+              <div class="wheel-still"></div>
+              <div class="tread-still"></div>
+            </div>
+            <p class="tread-word">КАЖЕТСЯ.</p>
           </section>
         </div>
       </div>
@@ -298,8 +294,8 @@
       <div class="idea-light" aria-hidden="true">
         <div class="idea-spill"></div>
         <div class="idea-lamp">
-          <img src="assets/finale-off.webp" width="656" height="1049" loading="lazy" decoding="async" alt="" />
-          <img class="idea-lit" src="assets/finale-on.webp" width="656" height="1049" loading="lazy" decoding="async" alt="" />
+          <img src="assets/lamp.svg" width="2400" height="3840" loading="lazy" decoding="async" alt="" />
+          <img class="idea-lit" src="assets/filament.svg" width="2400" height="3840" loading="lazy" decoding="async" alt="" />
         </div>
       </div>
       <div class="idea-message">

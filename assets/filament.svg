@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2400" height="3840" viewBox="0 0 600 960">
+<defs>
+<path id="loop" d="M300 688C225 604 140 584 140 688S225 772 300 688S460 584 460 688S375 772 300 688Z"/>
+<filter id="light" x="-60%" y="-130%" width="220%" height="360%"><feGaussianBlur stdDeviation="17"/></filter>
+<filter id="hot" x="-30%" y="-70%" width="160%" height="240%"><feGaussianBlur stdDeviation="5"/></filter>
+<radialGradient id="gold"><stop stop-color="#ffab46" stop-opacity=".36"/><stop offset="1" stop-color="#ff8011" stop-opacity="0"/></radialGradient>
+</defs>
+<ellipse cx="300" cy="686" rx="295" ry="265" fill="url(#gold)"/>
+<g fill="none">
+<use xlink:href="#loop" stroke="#ff7200" stroke-width="36" filter="url(#light)"/>
+<use xlink:href="#loop" stroke="#ffb237" stroke-width="17" filter="url(#hot)"/>
+<use xlink:href="#loop" stroke="#ffeeae" stroke-width="10"/>
+<use xlink:href="#loop" stroke="#fff" stroke-width="6.8"/>
+<use xlink:href="#loop" stroke="#fff" stroke-width="11" stroke-dasharray=".9 2.2" opacity=".55"/>
+</g></svg>

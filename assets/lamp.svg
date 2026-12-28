@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2400" height="3840" viewBox="0 0 600 960">
+  <title>Стеклянная лампа ATLANT</title>
+  <defs>
+    <linearGradient id="metal">
+      <stop stop-color="#161b21"/><stop offset=".022" stop-color="#8f9daa"/>
+      <stop offset=".042" stop-color="#05080e"/><stop offset=".082" stop-color="#909ba8"/>
+      <stop offset=".116" stop-color="#e7f2ff"/><stop offset=".167" stop-color="#4c5361"/>
+      <stop offset=".24" stop-color="#14191f"/><stop offset=".49" stop-color="#030509"/>
+      <stop offset=".62" stop-color="#1b2129"/><stop offset=".75" stop-color="#101318"/>
+      <stop offset=".778" stop-color="#768590"/><stop offset=".813" stop-color="#131a20"/>
+      <stop offset=".872" stop-color="#4c5562"/><stop offset=".918" stop-color="#f8fafc"/>
+      <stop offset=".964" stop-color="#4c535d"/><stop offset="1" stop-color="#0d1117"/>
+    </linearGradient>
+    <linearGradient id="cap">
+      <stop stop-color="#1e222b"/><stop offset=".06" stop-color="#060a0f"/>
+      <stop offset=".19" stop-color="#313844"/><stop offset=".215" stop-color="#656d79"/>
+      <stop offset=".25" stop-color="#0b1017"/><stop offset=".32" stop-color="#1e252e"/>
+      <stop offset=".58" stop-color="#06080d"/><stop offset=".8" stop-color="#0a1016"/>
+      <stop offset=".88" stop-color="#434852"/><stop offset=".91" stop-color="#0b0e13"/>
+      <stop offset=".97" stop-color="#191c22"/><stop offset="1" stop-color="#323842"/>
+    </linearGradient>
+    <linearGradient id="roll" x2="0" y2="1">
+      <stop stop-color="#010307" stop-opacity=".85"/><stop offset=".27" stop-color="#000410" stop-opacity=".75"/>
+      <stop offset=".48" stop-color="#8696a6" stop-opacity=".09"/><stop offset=".58" stop-color="#c1d9f6" stop-opacity=".31"/>
+      <stop offset=".68" stop-color="#000410" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity=".93"/>
+    </linearGradient>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#77899b"/><stop offset=".1" stop-color="#fff"/><stop offset=".19" stop-color="#061224"/>
+      <stop offset=".36" stop-color="#f9fcff"/><stop offset=".65" stop-color="#edf6ff"/>
+      <stop offset=".79" stop-color="#526271"/><stop offset=".92" stop-color="#e6f3ff"/>
+      <stop offset="1" stop-color="#171c24"/>
+    </linearGradient>
+    <radialGradient id="glass" gradientUnits="userSpaceOnUse" cx="300" cy="678" r="261">
+      <stop stop-color="#05080c" stop-opacity="0"/><stop offset=".62" stop-color="#1c2936" stop-opacity=".09"/>
+      <stop offset=".85" stop-color="#7c94a7" stop-opacity=".08"/><stop offset=".946" stop-color="#273749" stop-opacity=".22"/>
+      <stop offset=".98" stop-color="#a1bbd3" stop-opacity=".51"/><stop offset=".99" stop-color="#172638" stop-opacity=".53"/>
+      <stop offset="1" stop-color="#c2dbf4" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="reflection" x2=".18" y2="1">
+      <stop stop-color="white" stop-opacity="0"/><stop offset=".32" stop-color="#ccdef2"/>
+      <stop offset=".77" stop-color="#f0f7ff"/><stop offset="1" stop-color="#7f97b1" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="stem">
+      <stop stop-color="#c0d0e7" stop-opacity=".7"/><stop offset=".13" stop-color="#060a13" stop-opacity=".18"/>
+      <stop offset=".24" stop-color="#b9c9d6" stop-opacity=".65"/><stop offset=".28" stop-color="#27303a" stop-opacity=".2"/>
+      <stop offset=".83" stop-color="#000" stop-opacity=".24"/><stop offset=".91" stop-color="#fff" stop-opacity=".58"/>
+      <stop offset="1" stop-color="#2a3a4f" stop-opacity=".7"/>
+    </linearGradient>
+    <pattern id="ribs" width="6" height="10" patternUnits="userSpaceOnUse">
+      <path d="M1 0V10" stroke="#010204" stroke-width="2.8"/><path d="M3 0V10" stroke="#b2c2d7" stroke-width=".58"/>
+    </pattern>
+    <path id="envelope" d="M201 277 C200 368 185 403 119 483 C68 544 39 593 39 682 C39 823 154 938 300 938 C446 938 561 823 561 682 C561 593 532 544 481 483 C415 403 400 368 399 277 Z"/>
+    <path id="turn" d="M192 0 Q185 10 195 19 Q290 25 403 7 Q416 2 405 -11 Q300 -1 192 0"/>
+    <g id="thread">
+      <use xlink:href="#turn" fill="url(#metal)"/><use xlink:href="#turn" fill="url(#roll)"/>
+      <path d="M191 10 Q280 15 409 -1" stroke="#d7e8ff" stroke-width="1" opacity=".56"/>
+    </g>
+    <g id="reflectionSet" fill="none">
+      <path d="M210 296C201 391 187 406 123 487C74 548 47 604 47 682C47 805 135 906 252 931" stroke="url(#rim)" stroke-width="2.5" opacity=".78"/>
+      <path d="M220 306C207 412 201 408 130 490C78 551 53 626 57 695" stroke="url(#reflection)" opacity=".6" stroke-width="4"/>
+      <path d="M185 435Q151 499 114 549Q155 502 185 435" fill="#bdd5e9" opacity=".3"/>
+      <path d="M190 875 Q92 811 68 703 Q84 815 190 875" fill="#becfe1" opacity=".78"/>
+      <path d="M194 906 Q151 888 124 864" stroke="white" stroke-width="3.7" opacity=".75"/>
+      <path d="M226 295L236 296Q233 356 214 403Q224 356 226 295" fill="url(#reflection)"/>
+      <path d="M245 307Q240 351 225 386" stroke="#adbfcc" stroke-width="1.3"/>
+    </g>
+  </defs>
+  <use xlink:href="#envelope" fill="url(#glass)" stroke="url(#rim)" stroke-width="3.2"/>
+  <use xlink:href="#reflectionSet"/>
+  <use xlink:href="#reflectionSet" transform="translate(600) scale(-1 1)" opacity=".78"/>
+  <path d="M164 497Q49 619 94 766L109 772Q70 632 181 500Z" fill="url(#reflection)" opacity=".85"/>
+  <path d="M186 505Q80 626 115 770L121 768Q82 631 192 508Z" fill="url(#reflection)" opacity=".72"/>
+  <path d="M502 567Q565 698 465 808L445 790Q534 704 485 572Z" fill="url(#reflection)" opacity=".7"/>
+  <path d="M454 509Q504 560 510 628Q497 564 454 509" fill="#f3f9ff" opacity=".67"/>
+  <path d="M240 922Q311 941 384 911Q325 944 240 922" fill="#eaf4ff" opacity=".7"/>
+  <!-- Glass stem, lead wires and welded ends -->
+  <g fill="none" stroke-width="2.7">
+    <path d="M273 294L282 434L157 621Q149 633 152 641" stroke="#7d8c99"/>
+    <path d="M327 294L318 434L443 621Q451 633 448 641" stroke="#9eabb9"/>
+    <path d="M275 295L284 434L160 620M325 295L316 434L440 620" stroke="#fdffff" stroke-width=".66"/>
+    <path d="M291 461L290 554L244 640M309 461L310 554L356 640" stroke="#697581" stroke-width="1.2"/>
+  </g>
+  <path d="M254 288H346C319 334 327 366 330 389Q340 427 318 461L314 524Q322 539 307 546H293Q278 539 286 524L282 461Q260 427 270 389C273 366 281 334 254 288Z" fill="url(#stem)" stroke="#b0c1ce" stroke-opacity=".38" stroke-width="1.7"/>
+  <path d="M277 313Q290 357 283 391Q276 417 292 449L294 530M321 311Q306 371 318 404Q321 425 309 449L304 522" fill="none" stroke="url(#reflection)" stroke-width="3"/>
+  <ellipse cx="300" cy="534" rx="16" ry="7" stroke="#aec0d2" fill="url(#stem)"/>
+  <path d="M144 643Q153 630 166 627M456 643Q447 630 434 627" fill="none" stroke="#818990" stroke-width="6"/>
+  <path d="M300 688C225 604 140 584 140 688S225 772 300 688S460 584 460 688S375 772 300 688Z" stroke="#776348" fill="none" stroke-width="6" stroke-dasharray="1.8 1.4"/>
+  <!-- Machined socket -->
+  <path d="M282 0h36v44h-36z" fill="url(#cap)"/>
+  <rect x="264" y="29" width="72" height="18" rx="6" fill="url(#metal)"/>
+  <path d="M185 120Q185 79 242 68Q266 63 266 44H334Q334 63 358 68Q415 79 415 120Z" fill="url(#cap)"/>
+  <path d="M185 120Q185 79 242 68Q266 63 266 44H334Q334 63 358 68Q415 79 415 120Z" fill="url(#roll)"/>
+  <rect x="199" y="198" width="202" height="92" rx="9" fill="url(#metal)"/>
+  <ellipse cx="300" cy="286" rx="101" ry="10" fill="url(#metal)" stroke="#c0c6d1" stroke-width="1"/>
+  <use xlink:href="#thread" y="263"/><use xlink:href="#thread" y="240"/><use xlink:href="#thread" y="217"/>
+  <rect x="184" y="108" width="232" height="103" rx="13" fill="url(#cap)" stroke="#606977" stroke-width="1.6"/>
+  <rect x="185" y="112" width="230" height="96" rx="9" fill="url(#metal)" opacity=".4"/>
+  <rect x="186" y="113" width="228" height="95" rx="9" fill="url(#ribs)" opacity=".92"/>
+  <path d="M186 113Q300 108 414 113M186 207Q300 211 414 207" fill="none" stroke="url(#metal)" stroke-width="4"/>
+</svg>

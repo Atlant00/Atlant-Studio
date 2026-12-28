@@ -3,9 +3,12 @@
  * Geometry is static; only the view, wheel angle and light rig change on scroll.
  */
 (() => {
-  const panel = document.querySelector('.world.tire');
-  const canvas = panel?.querySelector('canvas');
-  if (!canvas) return;
+  // The live GPU scene is reserved for the draggable miniature. The same
+  // renderer also drives the offline, full-screen camera moves.
+  const table=document.querySelector('.turntable');
+  const panel=document.querySelector('.tire > canvas')?.parentElement || table;
+  const canvas=panel?.querySelector('canvas');
+  if(!canvas) return;
 
   const TAU = Math.PI * 2;
   const pitchCount = 64;
@@ -145,6 +148,14 @@
     mesh.lathe([[.172,.270,.42],[.204,.264,.67],[.208,.252,.58],
       [.201,.241,.56],[.210,.229,.35],[.210,.0001,.35]],DARK,88);
 
+    // Turned grooves catch the strip lights at grazing angles.
+    for(const rim of [.724,.731,.860,.866]){
+      const x=rim>.8?.366:.365;
+      mesh.lathe([[x-.001,rim+.003,.55],[x+.002,rim+.002],[x+.003,rim],
+        [x+.002,rim-.001],[x-.001,rim-.002,.5]],WALL,160);
+    }
+    mesh.lathe([[.189,.509,.2],[.194,.509],[.195,.503],[.193,.499,.5]],BRUSH,120);
+    mesh.lathe([[.191,.278,.5],[.194,.275],[.193,.266],[.191,.264,.4]],EDGE,120);
     // Recessed centre, centre cap and its polished retaining ring.
     mesh.lathe([[.202,.185,.3],[.265,.193,.65],[.275,.194,.76],[.283,.190],
       [.286,.179],[.286,.106],[.285,.094,.8],[.275,.09,.5],[.273,.001,.34]],HUB,88);
@@ -209,7 +220,7 @@
       for (const [r,x,halfWidth,fork] of segments) {
         const a=sign*fork+.074*(r-.17);
         for(const [depth,t,ao] of profile) {
-          const f=halfWidth*t;
+          const f=halfWidth*t*1.19;
           const p=[x+depth,r*Math.cos(a)-f*Math.sin(a),r*Math.sin(a)+f*Math.cos(a)];
           pts.push([p,[r,t],BRUSH,ao]);
         }
@@ -218,8 +229,10 @@
     }
     mesh.lathe([[.282,.040,.43],[.289,.036,.83],[.289,.032,.7],
       [.287,.029,.2],[.287,.001,.12]],DARK,32,.135);
-    mesh.lathe([[.287,.022,.49],[.295,.023,.8],[.301,.022],[.306,.018],
-      [.306,.015,.7],[.306,.001,.55]],BRUSH,6,.135);
+    mesh.lathe([[.287,.022,.49],[.295,.024,.8],[.301,.023],[.307,.021],
+      [.307,.014,.85],[.304,.013,.5],[.296,.012,.16],[.296,.001,.04]],BRUSH,6,.135);
+    mesh.lathe([[.201,.014,.3],[.21,.014],[.213,.012],[.213,.009,.49],
+      [.208,.008,.18],[.208,.001,.06]],EDGE,12,.237);
   }
 
   const vertex=`#version 300 es
@@ -255,13 +268,13 @@
     uniform vec3 camera;
     uniform mat3 view;
     uniform vec2 projection, centre, invSize;
-    uniform float spin, fill, morph, roll, closeup;
-    uniform sampler2D grain, lettering, asphalt, workshop;
+    uniform float spin, fill, closeup;
+    uniform sampler2D grain, lettering, workshop;
     in vec3 P,N;
     in vec4 surface;
     out vec4 color;
     const vec3 cool=vec3(.82,.89,1.);
-    const vec3 flame=vec3(1.,.47,.16);
+    const vec3 rimLight=vec3(.69,.82,1.);
 
     float sat(float x) { return clamp(x,0.,1.); }
     float strip(float v,float w,float blur) {
@@ -280,11 +293,14 @@
       tint+=cool*(.59*smoothstep(.57,.97,overhead)+
               1.24*strip(overhead-.52,.044,.071)+.77*strip(overhead-.41,.009,.023));
       tint+=vec3(.8,.87,1.)*strip(side-.71,.037,.103)*(.43+.56*r.y);
-      tint+=vec3(.94,.97,1.)*(strip(side+.89,.022,.03)*.9+strip(r.y+.64,.027,.063)*.6);
-      tint+=flame*(.24*strip(r.z+.57,.17,.22)+1.4*strip(r.z+.72,.021,.063))
+      tint+=vec3(.89,.94,1.)*(strip(side+.89,.022,.03)*.9+strip(r.y+.64,.027,.063)*.6);
+      tint+=rimLight*(.24*strip(r.z+.57,.17,.22)+1.4*strip(r.z+.72,.021,.063))
                *smoothstep(-.2,.7,r.x);
       tint+=cool*.15*smoothstep(.71,1.,-r.y);
-      return max(tint,vec3(.007));
+      // The garage and strip lights are reflected in the clear coat.
+      vec2 uv=vec2(.5+atan(r.x,r.z)*.15915,.5-asin(clamp(r.y,-1.,1.))*.31831);
+      vec3 room=textureLod(workshop,uv,1.7).rgb;
+      return .74*tint+room*vec3(.81,.9,1.)*(.27+.38*max(0.,-r.y));
     }
 
     vec3 backdrop(vec2 uv) {
@@ -297,15 +313,23 @@
       vec2 st=(uv-.5)*vec2(1.,-1.)*crop;
       float push=smoothstep(.57,1.28,length(camera)-1.);
       st*=.81+.19*push;
-      vec3 c=texture(workshop,.5+st).rgb*vec3(.85,.90,.98);
+      vec3 c=texture(workshop,.5+st).rgb*vec3(.82,.90,1.);
       if(ray.y<-.001) {
         vec2 ground=camera.xz+(-1.-camera.y)/ray.y*ray.xz;
-        vec2 g=ground*vec2(1.7,3.8);
-        float contact=exp(-dot(g,g));
-        vec2 b=ground*vec2(.73,1.16);
+        // Contact patch, soft occlusion and two elongated shadows cast
+        // by the left and rear light strips. All distances are in wheel radii.
+        vec2 patchDistance=max(abs(ground)-vec2(.26,.061),0.);
+        float contact=exp(-dot(patchDistance,patchDistance)*58.);
+        vec2 b=ground*vec2(.93,1.1);
         float occlusion=exp(-dot(b,b));
         float grit=texture(grain,ground*1.7).r;
-        c*= (.94+.12*grit)*(1.-.94*contact)*(1.-.61*occlusion);
+        vec2 castA=vec2(dot(ground,vec2(.20,.98)),dot(ground,vec2(-.98,.20)));
+        vec2 castB=vec2(dot(ground,vec2(.44,-.898)),dot(ground,vec2(.898,.44)));
+        float spread=.38+.21*abs(castA.x);
+        float mainShade=exp(-pow(abs(castA.x-.96)*.73,2.)-pow(abs(castA.y)/spread,2.));
+        float edgeShade=exp(-pow(abs(castB.x-.57)*.9,2.)-pow(abs(castB.y)*2.1,2.));
+        c*=(.95+.10*grit)*(1.-.997*contact)*(1.-.72*occlusion);
+        c*=(1.-.78*mainShade)*(1.-.48*edgeShade);
       }
       return c*(1.-.32*dot(q,q));
     }
@@ -314,10 +338,14 @@
       vec3 tangent=normalize(vec3(0.,P.z,-P.y));
       vec3 width=cross(tangent,n);
       vec2 uv=surface.xy;
-      vec2 st=wall ? vec2(uv.x,uv.y*5.) : vec2(P.x,uv.y*.098175);
+      // Object-space roughness follows the rotating mould across pitch seams.
+      float angle=atan(P.y,P.z)-spin;
+      vec2 st=wall ? vec2(uv.x,uv.y*5.) : vec2(P.x,angle*.95492966);
       vec3 grit=texture(grain,st*3.).xyz-.5;
       vec3 dust=texture(grain,st*11.).xyz-.5;
-      float value=1.+grit.z*.14+dust.z*.12;
+      vec3 pores=texture(grain,st*35.).rgb-.5;
+      float mottling=texture(grain,st*vec2(1.7,.32)).r-.5;
+      float value=1.+grit.z*.18+dust.z*.29+pores.z*.24+mottling*.12;
       if(wall) {
         vec2 label=vec2(uv.y, (.878-uv.x)/.137);
         vec2 offset=vec2(1./4096.,1./192.);
@@ -325,29 +353,46 @@
         vec2 slope=vec2(texture(lettering,label+offset*vec2(1.,0.)).r,
                         texture(lettering,label+offset*vec2(0.,1.)).r)-emboss;
         n=normalize(n-tangent*slope.x*.50+width*slope.y*.52);
-        value*=.87+emboss*.31;
+        float ribs=sin(uv.y*6031.858)*strip(uv.x-.804,.055,.009);
+        float fine=1.-smoothstep(.00024,.001,fwidth(uv.y));
+        value*=.92+emboss*.48+ribs*.10*fine*(1.-emboss);
       } else {
         // Fine sipes run partway across the shoulder blocks.
         float dx=abs(st.x);
-        float mark=uv.y-.44-.73*(dx-.19);
+        float offset=dx<.065?.47:dx<.205?.39:.49;
+        float mark=uv.y-offset-.98*(dx-.19)+.056*sin(dx*62.+1.8);
+        float lead=uv.y-.16-.27*sin((dx-.062)*13.);
+        float tail=uv.y-.71+.10*sin(dx*31.);
         float f=max(fwidth(mark),.001);
-        float section=smoothstep(.100,.119,dx)*(1.-smoothstep(.277,.284,dx));
-        float slot=strip(mark,.004,max(.011,f)) * section;
-        n=normalize(n+tangent*sign(mark)*slot*.34);
-        value*=1.-.66*slot*min(1.,.025/f);
+        float section=smoothstep(.083,.103,dx)*(1.-smoothstep(.280,.304,dx));
+        float other=mix(lead,tail,step(.218,dx));
+        float second=smoothstep(.147,.164,dx)*(1.-smoothstep(.284,.31,dx));
+        float slot=strip(mark,.007,max(.012,f))*section;
+        float detail=strip(other,.004,max(.008,f))*second;
+        float lip=strip(abs(mark)-.022,.003,max(.009,f))*section;
+        n=normalize(n+tangent*(sign(mark)*(slot*.52-lip*.31)+sign(other)*detail*.44));
+        value*=1.-(.78*slot+.65*detail)*min(1.,.026/f);
+        // Faint circumference seams, vent marks and directional surface polish.
+        float seam=strip(dx-.143,.00042,max(fwidth(dx),.00032));
+        vec2 dotUV=vec2(dx-.25,(uv.y-.235)*.099);
+        float vent=length(dotUV);
+        value+=.22*seam-.36*strip(vent,.0015,.0006)+.14*strip(vent-.002,.00027,.0004);
+        value+=.04*sin(6031.*dx+1.9*grit.y)*(1.-smoothstep(.00035,.001,fwidth(dx)));
       }
-      n=normalize(n+tangent*(grit.x*.093+dust.x*.127)+width*(grit.y*.105+dust.y*.13));
+      n=normalize(n+tangent*(grit.x*.068+dust.x*.102+pores.x*.15)+width*(grit.y*.076+dust.y*.10+pores.y*.14));
       vec3 R=reflect(-V,n);
       float rim=pow(1.-sat(dot(V,n)),3.);
-      float diffuse=.044+.089*max(0.,dot(n,normalize(vec3(-.48,.76,.53))));
+      float diffuse=.052+.118*max(0.,dot(n,normalize(vec3(-.48,.76,.53))));
       vec3 lit=diffuse*cool;
       lit+=cool*(.28*lobe(R,vec3(-.55,.75,.37),5.)+
                  .46*lobe(R,vec3(-.72,.37,-.43),13.));
-      lit+=vec3(.94,.97,1.)*.37*lobe(R,vec3(-.34,.9,.13),37.);
+      lit+=vec3(.88,.94,1.)*.37*lobe(R,vec3(-.34,.9,.13),37.);
       lit+=vec3(.76,.83,.94)*.16*lobe(R,vec3(.58,.8,-.52),16.);
-      lit+=flame*(.37*lobe(R,vec3(.56,.31,-.81),12.)+
+      lit+=rimLight*(.37*lobe(R,vec3(.56,.31,-.81),12.)+
                  .32*lobe(R,vec3(.1,-.38,-.88),21.));
-      lit+=rim*(cool*.28+flame*.65*smoothstep(.19,.35,P.x));
+      lit+=rim*(cool*.28+rimLight*.65*smoothstep(.19,.35,P.x));
+      lit+=cool*.21*lobe(R,vec3(-.14,.28,.96),9.);
+      lit+=cool*.205*lobe(R,vec3(.74,.67,.06),19.);
       return lit*value*ao;
     }
 
@@ -359,8 +404,8 @@
       // Filter the narrow studio lights when the highlight spans a subpixel.
       float cone=length(fwidth(R));
       vec3 spec=mix(studio(R),vec3(.39,.42,.46),smoothstep(.15,.95,cone));
-      vec3 reflectance=spec*(.72+.75*rim);
-      reflectance+=vec3(.98,.99,1.)*strip(R.y-.19,.018,.03)*.74;
+      vec3 reflectance=spec*(.63+.62*rim);
+      reflectance+=vec3(.91,.97,1.)*strip(R.y-.19,.018,.03)*.74;
       reflectance+=cool*strip(R.x+.22,.014,.018)*.69;
       vec3 base=vec3(.046,.052,.061)+cool*key*.14;
       if(kind<2.5) {
@@ -371,10 +416,11 @@
       } else if(kind<4.5) {
         // Dark recesses, bright machined edges on the spoke faces.
         float face=smoothstep(.72,.93,n.x);
-        base*=.41+face*.9;
+        base*=.28+face*.78;
         base+=vec3(.024)*sin(r*1190.)*(1.-smoothstep(.001,.0035,fwidth(r)));
         reflectance+=vec3(.81,.87,.96)*strip(abs(surface.y)-.67,.019,.049)*face;
-        reflectance*=.31+face*.85;
+        float hairline=texture(grain,vec2(surface.y*2.,r*.55)).r-.5;
+        reflectance*=(.28+face*.85)*(1.+hairline*.15);
         if(r>.16 && r<.648) {
           float edge=smoothstep(.5,.85,abs(surface.y))*smoothstep(.18,.62,n.x);
           base*=1.+.22*edge;
@@ -386,26 +432,35 @@
         if(r<.068 && P.x>.296) {
           vec2 uv=mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*P.yz;
           // Signed distance to a rounded lemniscate in hub coordinates.
-          vec2 p=uv.yx/vec2(.028,.026);
+          vec2 p=uv.yx/vec2(.028,.024);
           vec2 l=vec2(abs(p.x)-1.,abs(p.y));
-          float d=l.x<-.5 ? abs(l.y-(1.+l.x)*1.732)*.60 : abs(length(l)-1.);
+          float d=l.x<-.6 ? abs(l.y-(1.+l.x)*2.)*.47 : abs(length(l)-1.);
           float edge=max(.025,fwidth(d)*.52);
           float symbol=1.-smoothstep(.15-edge,.15+edge,d);
           return mix(vec3(.035,.05,.07)+reflectance*.25,vec3(1.,1.,1.),symbol);
         }
       } else if(kind<6.5) {
-        float tracks=(.022*sin(r*617.)+.013*sin(r*991.))
+        float tracks=(.026*sin(r*1117.)+.023*sin(r*891.))
                       *(1.-smoothstep(.001,.004,fwidth(r)));
-        float angle=surface.y*25.+r*5.;
-        vec2 holes=vec2((fract(angle)-.5)*.11,(fract(r*20.)-.5)*.05);
-        float cut=1.-smoothstep(.006,.011,length(holes));
-        base=.55*base+vec3(tracks);
-        reflectance*=.25;
-        ao*=1.-.93*cut;
+        float angle=surface.y*25.+r*5.2;
+        vec2 holes=vec2((fract(angle)-.5)*.11,(fract((r-.005)*20.)-.5)*.05);
+        float width=length(holes);
+        float cut=1.-smoothstep(.005,.009,width);
+        float bevel=strip(width-.009,.0006,.002);
+        float flare=pow(abs(dot(P.yz/r,vec2(.34,.94))),5.);
+        float face=smoothstep(.269,.281,r)*(1.-smoothstep(.49,.504,r));
+        base=vec3(.20,.208,.22)+vec3(tracks+.25*flare+.13*bevel);
+        reflectance*=.16;
+        float spokes=abs(fract(surface.y*5.+.5)-.5);
+        float spokeShade=strip(spokes-(.012+.52*(r-.17))*.795,.025,.048);
+        ao*=(1.-.96*cut)*(.39+.61*face)*(1.-.52*spokeShade);
       } else {
         reflectance*=.65;
       }
-      return (base+reflectance)*ao;
+      vec3 c=(base+reflectance)*ao;
+      // Preserve highlights on the milled edges without clipping broad faces.
+      vec3 excess=max(c-.69,vec3(0.));
+      return min(c,.69)+excess/(1.+excess*3.1);
     }
 
     void main() {
@@ -429,13 +484,6 @@
         float softbox=exp(-dot(d,d));
         vec3 light=vec3(.96,.98,1.)*(.041+.124*softbox+.067*leather+.05*dust);
         rgb+=closeup*light*ao;
-      }
-      if(morph>0.) {
-        vec2 uv=(screen-.5)*vec2(invSize.y/invSize.x,1.)*.3355+.5;
-        float grainValue=texture(asphalt,vec2(uv.x,1.-uv.y+roll)).r;
-        vec3 road=grainValue*vec3(.54,.55,.60);
-        float amount=smoothstep(0.,1.,morph+(grainValue-.29)*.7*morph*(1.-morph));
-        rgb=mix(rgb,road,amount);
       }
       color=vec4(rgb,1.);
     }`;
@@ -465,6 +513,10 @@
     line(3072,97,'265 / 35 ZR 19',83,720);
     line(500,78,'SPORT  01',44,271,-.15);
     line(500,119,'RADIAL  •  TUBELESS',26,270);
+    line(2260,80,'TREADWEAR  280',27,201);
+    line(2260,116,'TRACTION AA',24,164);
+    line(2580,94,'XL',42,73);
+    line(104,102,'M + S',40,100);
     line(1919,80,'OUTSIDE',36,192);
     line(1919,119,'98 Y     EXTRA LOAD',27,193);
     line(3808,88,'ROTATION    ▸',34,236);
@@ -495,7 +547,7 @@
     const parts=[];
     // Draw the raised tread first. Early depth testing can skip the rubber
     // backing and metal behind it during the full-screen macro shots.
-    for (const [build,instances,limit] of [[buildTread,pitchCount,768],[buildCarcass,1,18000],[buildSpokes,5,640]]) {
+    for (const [build,instances,limit] of [[buildTread,pitchCount,768],[buildCarcass,1,28000],[buildSpokes,5,850]]) {
       const geometry=batch(limit);
       build(geometry);
       parts.push(geometry.upload(gl,instances));
@@ -505,7 +557,7 @@
     }
     gl.useProgram(program);
     const u={};
-    for(const name of ['spin','spacing','projection','centre','view','camera','invSize','fill','morph','roll','closeup']){
+    for(const name of ['spin','spacing','projection','centre','view','camera','invSize','fill','closeup']){
       u[name]=gl.getUniformLocation(program,name);
     }
     function texture(name,unit) {
@@ -532,31 +584,19 @@
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,mould());
     gl.generateMipmap(gl.TEXTURE_2D);
-    const workshop=texture('workshop',3);
+    const workshop=texture('workshop',2);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([48,48,48,255]));
     const floor=new Image();
     floor.onload=()=>{
       if(gl.isContextLost() || !gl.isTexture(workshop))return;
-      gl.activeTexture(gl.TEXTURE3);
+      gl.activeTexture(gl.TEXTURE2);
       gl.bindTexture(gl.TEXTURE_2D,workshop);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,floor);
       gl.generateMipmap(gl.TEXTURE_2D);
       if(lastT>=0 && lastT<.82)paint(lastT,aspect);
-      if(panel.inert && table.getBoundingClientRect().top<innerHeight)update();
+
     };
     floor.src='assets/garage.webp';
-    const asphalt=texture('asphalt',2);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,1,1,0,gl.RED,gl.UNSIGNED_BYTE,new Uint8Array([75]));
-    const image=new Image();
-    image.onload=()=>{
-      if(gl.isContextLost() || !gl.isTexture(asphalt)) return;
-      gl.activeTexture(gl.TEXTURE2);
-      gl.bindTexture(gl.TEXTURE_2D,asphalt);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,image);
-      gl.generateMipmap(gl.TEXTURE_2D);
-      if(lastT>.80) paint(lastT,aspect);
-    };
-    image.src='assets/road-asphalt.webp';
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.CULL_FACE);
     const matrix=new Float32Array(9);
@@ -565,20 +605,21 @@
       gl.viewport(0,0,w,h);
       gl.clear(gl.DEPTH_BUFFER_BIT);
       const vertical=aspect<=.9;
-      const frame=Math.min(.655,.82*aspect);
+      const frame=vertical ? Math.min(.56,.854*aspect) : Math.min(.82,.62*aspect);
       const lens=2.75;
       const approach=ease(.01,.29,t);
-      const leave=ease(.43,.88,t);
+      const leave=ease(.43,.81,t);
+      const frameMix=approach*(1-leave);
 
       const orbit=ease(.07,.37,t)*(1-ease(.39,.73,t));
-      const yaw=orbit*1.12;
-      const rise=.13*approach+1.45*ease(.50,.89,t);
+      const yaw=orbit*1.013;
+      const rise=.115*approach+1.4558*ease(.45,.87,t);
       const tilt=.44*ease(.55,.75,t)*(1-ease(.75,.95,t));
       const cos=Math.cos(yaw), sin=Math.sin(yaw);
       const cy=Math.cos(rise), sy=Math.sin(rise);
       const d0=.136;
       const d1=Math.sqrt(1+(lens/frame)**2)-1;
-      const d2=Math.min(.162,.24/aspect);
+      const d2=Math.min(.59,.704/aspect);
       const d=1+Math.exp(mix(mix(Math.log(d0),Math.log(d1),approach),Math.log(d2),leave));
       const nz=cos*cy, ny=cos*sy;
       const ca=Math.cos(tilt), sa=Math.sin(tilt);
@@ -588,15 +629,11 @@
       gl.uniformMatrix3fv(u.view,false,matrix);
       gl.uniform3f(u.camera,sin*d,ny*d,nz*d);
       gl.uniform2f(u.projection,lens/aspect,lens);
-      gl.uniform2f(u.centre,0,(vertical?-.048:0)*approach*(1-leave));
+      gl.uniform2f(u.centre,vertical?0:.09*frameMix,(vertical?.084:.02)*frameMix);
       gl.uniform2f(u.invSize,1/w,1/h);
-      gl.uniform1f(u.spin,.45*(1-ease(.01,.37,t))-2.22*ease(.43,1.12,t)+manualSpin);
+      gl.uniform1f(u.spin,.31-.43*ease(.01,.48,t)-1.44*ease(.43,1.12,t)+manualSpin);
       gl.uniform1f(u.fill,.41+.59*ease(.05,.24,t));
       gl.uniform1f(u.closeup,1-ease(.025,.185,t));
-      gl.uniform1f(u.morph,ease(.819,.982,t));
-      // The next camera travels at ten metres per unit of road progress.
-      // Match the exact 2 m asphalt repeat over the 2% overlap of both scenes.
-      gl.uniform1f(u.roll,(.98165-t)*5*.218/.22);
       for(const {vao,instances,count} of parts) {
         gl.bindVertexArray(vao);
         gl.uniform1f(u.spacing,TAU/instances);
@@ -646,7 +683,7 @@
   function prepare() {
     if(attempted) return;
     initialize();
-    // app.js calls this at idle. A 32px offscreen pass with one instance
+    // A 32px offscreen pass with one instance
     // per batch warms WebKit's first-draw pipelines before the transition.
     if(paint && width && height) paint(0,aspect,true);
   }
@@ -687,11 +724,9 @@
     attempted=false;
     if(lastT>=0) render(lastT,performance.now());
   });
-  // The small viewer uses the same scene without reserving another WebGL context.
-  const table=document.querySelector('.turntable');
+  window.wheelScene={prepare,render,resize};
+  if(panel!==table) return;
   const knob=document.querySelector('#spin');
-  const preview=table.querySelector('canvas');
-  const ctx=preview.getContext('2d');
   let drag, requested;
   function refreshPreview(){
     requested=0;
@@ -701,21 +736,20 @@
       table.style.cursor='default';
       return;
     }
-    if(!panel.inert && !window.lightMode) return;
-    if(!width) resize();
-    const w=preview.width=Math.min(1200,Math.round(table.clientWidth*2));
-    const h=preview.height=Math.round(w*table.clientHeight/table.clientWidth);
+    resize();
     manualSpin=Number(knob.value)*TAU/360;
-    paint(.39,w/h);
-    ctx.drawImage(canvas,0,0,w,h);
-    manualSpin=0;
-    if(!panel.inert && lastT>=0)paint(lastT,aspect);
     dirty=true;
+    render(.37,performance.now());
   }
   function update(){
     if(!requested) requested=requestAnimationFrame(refreshPreview);
   }
-  new IntersectionObserver(([entry])=>{if(entry.isIntersecting) update()}).observe(table);
+  let visible=false;
+  new IntersectionObserver(([entry])=>{
+    visible=entry.isIntersecting;
+    if(visible)update();
+  }).observe(table);
+  new ResizeObserver(()=>{if(visible)update()}).observe(table);
   knob.addEventListener('input',update);
   table.addEventListener('pointerdown',e=>{
     drag=[e.clientX,Number(knob.value)];
@@ -727,5 +761,4 @@
     update();
   });
   table.onlostpointercapture=()=>drag=null;
-  window.wheelScene={prepare,render,resize};
 })();

@@ -1,26 +1,37 @@
-.world.tire {
-  background: #07090c;
+/* Twin framings use the same camera path as the interactive model. */
+.world.tire {background:#08090b}
+.wheel-film, .wheel-film > * {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  object-fit:cover;
+  background:center / cover no-repeat;
 }
-.world.tire canvas,
-.world.tire.wheel-fallback::before {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
+.wheel-film {overflow:hidden;isolation:isolate}
+.wheel-still {background-image:url(assets/wheel-desktop.webp)}
+.tread-still {background-image:url(assets/tread-desktop.webp);opacity:0}
+.wheel-film video {opacity:0}
+.wheel-film video.playing {opacity:1}
+.tread-word {
+  position:relative;
+  text-align:center;
+  opacity:0;
+  color:#edf1f7;
+  font-size:min(14.4vw,25svh);
+  font-weight:800;
+  line-height:1;
+  letter-spacing:-.064em;
+  text-shadow:0 .04em .32em #000a;
+  pointer-events:none;
 }
-.world.tire.wheel-fallback::before {
-  content: "";
-  background: #000 url("assets/wheel-desktop.webp") center / cover no-repeat;
-  transform-origin: 50% 50%;
-  transform: scale(var(--wheel-zoom, 1));
+@media (max-aspect-ratio:9/10) {
+  .wheel-film {background:#08090b url(assets/garage.webp) center/cover}
+  .wheel-film > * {height:52%;top:24%;object-fit:cover;mask-image:linear-gradient(transparent,black 9%,black 91%,transparent)}
+  .wheel-still {background-image:url(assets/wheel-desktop.webp)}
+  .tread-still {background-image:url(assets/tread-desktop.webp)}
 }
-.world.tire.wheel-fallback canvas {
-  visibility: hidden;
-}
-@media (max-aspect-ratio: 9/10) {
-  .world.tire.wheel-fallback::before {
-    background: #000 url("assets/wheel-phone.webp") center / cover no-repeat;
-    transform-origin: 50% 50%;
-  }
+@media (prefers-reduced-motion:reduce) {
+  .tread-word {align-self:end;margin-bottom:8svh;font-size:min(13vw,14svh)}
 }
