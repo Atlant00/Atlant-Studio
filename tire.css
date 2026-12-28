@@ -10,6 +10,18 @@
   background:center / cover no-repeat;
 }
 .wheel-film {overflow:hidden;isolation:isolate}
+.wheel-live {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .15s ease;
+}
+.wheel-live.on {opacity:1;transition-duration:.32s}
+.wheel-fallback .wheel-live {opacity:0}
 .wheel-still {background-image:url(assets/wheel-desktop.webp)}
 .tread-still {background-image:url(assets/tread-desktop.webp);opacity:0}
 .wheel-film video {opacity:0}
@@ -27,11 +39,43 @@
   pointer-events:none;
 }
 @media (max-aspect-ratio:9/10) {
-  .wheel-film {background:#08090b url(assets/garage.webp) center/cover}
-  .wheel-film > * {height:52%;top:24%;object-fit:cover;mask-image:linear-gradient(transparent,black 9%,black 91%,transparent)}
-  .wheel-still {background-image:url(assets/wheel-desktop.webp)}
-  .tread-still {background-image:url(assets/tread-desktop.webp)}
+  .wheel-still {background-image:url(assets/wheel-phone.webp?v=7.1)}
+  .tread-still {background-image:url(assets/tread-phone.webp)}
 }
 @media (prefers-reduced-motion:reduce) {
   .tread-word {align-self:end;margin-bottom:8svh;font-size:min(13vw,14svh)}
+}
+
+/* Keep the imprint through the reverse move so that the white title
+   cannot flash back as the camera pulls away. */
+@media (prefers-reduced-motion:no-preference) {
+  .stage[data-scene="4"] .tread-word {
+    animation: press-into-tread 3.55s cubic-bezier(.42,0,.29,1) both;
+  }
+}
+@keyframes press-into-tread {
+  0%, 27% {
+    color:#edf1f7;
+    text-shadow:0 .04em .32em #000a;
+    transform:scale(1);
+    opacity:1;
+  }
+  65% {
+    color:#0a0c10;
+    text-shadow:0 -.012em .015em #000,0 .011em .009em #b8cfe262;
+    transform:scale(.962);
+    opacity:1;
+  }
+  81% {
+    color:#07090c;
+    text-shadow:0 -.006em .012em #000,0 .006em .008em #a3b8cd37;
+    transform:scale(.945);
+    opacity:.78;
+  }
+  100% {
+    color:#07090c;
+    text-shadow:0 0 .025em #0000;
+    transform:scale(.92);
+    opacity:0;
+  }
 }

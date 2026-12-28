@@ -55,16 +55,19 @@ function setupJourney() {
   // sticky stage has no moving layout while the compositor runs a transition.
   const shots=[0,.158,.366,.655,.746];
   const last=shots.length-1;
-  let current=0, pose=0, travel=null, queued=0, lastWheel=-500, wheelSign=0;
+  let current=0, pose=0, travel=null, destination=0, lastWheel=-500, wheelSign=0;
   const film=window.wheelFilm;
   const finance=window.mountFinance($('[data-finance]'));
   const word=$('.tread-word');
   const stopY=i=>Math.round(i*range/last);
-  function finish(index) {
+  function finish(index, completed=false) {
     current=index;
     pose=shots[index];
     travel=null;
-    film.rest(index);
+    if(!completed) destination=index;
+    stage.dataset.scene=index;
+    stage.removeAttribute('data-moving');
+    film.rest(index,completed);
     if(index===1) finance.resume();
     else finance.pause();
     render(pose);
@@ -73,6 +76,7 @@ function setupJourney() {
     if(index<0 || index>last || simple.matches) return;
     if(index===current && !travel) return;
     const origin=current;
+    stage.dataset.moving=index;
     const pair=Math.max(origin,index);
     const duration=[0,850,1020,1680,1380][pair];
     current=index;
@@ -91,20 +95,20 @@ function setupJourney() {
     return !!travel || (dir>0 ? current<last : current>0);
   }
   function advance(dir) {
-    if(travel) {
-      // Ignore the trackpad tail. Keep at most one new, distinct gesture.
-      queued=dir;
-      return;
-    }
-    move(current+dir);
+    // Count distinct gestures even while a clip plays. Reversing the
+    // direction discards pending moves in the old direction.
+    if(!travel || (destination-current)*dir<0) destination=current;
+    destination=Math.max(0,Math.min(last,destination+dir));
+    if(!travel) move(destination);
   }
   let wheelSum=0;
   addEventListener('wheel',e=>{
     if(e.ctrlKey || e.metaKey || e.shiftKey || !e.cancelable ||
-      Math.abs(e.deltaX)>Math.abs(e.deltaY) || !e.deltaY || e.target.closest('input')) return;
+      Math.abs(e.deltaX)>Math.abs(e.deltaY) || !e.deltaY || e.target.closest?.('input')) return;
     const dir=Math.sign(e.deltaY);
     const now=performance.now();
-    const fresh=now-lastWheel>145 || dir!==wheelSign;
+    const step=e.deltaMode===1 || (e.deltaMode===0 && Math.abs(e.deltaY)===100);
+    const fresh=now-lastWheel>(step?65:145) || dir!==wheelSign;
     lastWheel=now;
     wheelSign=dir;
     if(fresh) wheelSum=0;
@@ -153,11 +157,15 @@ function setupJourney() {
     if(!e.repeat)advance(dir);
   });
   document.querySelectorAll('[data-go]').forEach(button=>button.onclick=()=>{
-    queued=0;
+    destination=current;
     const id=button.dataset.go;
-    if(id==='featured' && !simple.matches) return move(1);
+    if(id==='featured' && !simple.matches) {
+      destination=1;
+      return move(1);
+    }
     const section=document.getElementById(id);
     travel=null;
+    previousT=-1;
     film.stop();
     section.scrollIntoView({behavior:'instant',block:'start'});
     if(id!=='top'){
@@ -196,7 +204,7 @@ function setupJourney() {
     const exit = still?0:ease(t,.196,.329);
     const swap = still?0:ease(t,.248,.322);
     const zoom = still?0:ease(t,.518,.611);
-    const rubber = still?0:ease(t,.553,.581);
+    const rubber = still?0:ease(t,.566,.586);
     const wheelT = still ? .37 : t<=.655 ? .37*map(t,.566,.655) : .37+.455*map(t,.655,.746);
     show(hero,1-exitHero,exitHero<.62);
     window.chromeLoop?.progress(exitHero>0?1:0);
@@ -258,7 +266,12 @@ function setupJourney() {
   function tick(time) {
     frame=0;
     if(resized) {
+      const previousRange=range;
       range=Math.max(1,journey.offsetHeight-stage.offsetHeight);
+      if(!simple.matches && previousRange>1 && range!==previousRange &&
+         Math.abs(scrollY-Math.round(current*previousRange/last))<2) {
+        scrollTo({top:stopY(current),behavior:'instant'});
+      }
       portrait=matchMedia('(max-aspect-ratio:9/10)').matches;
       vw=stage.clientWidth/100;
       vh=stage.clientHeight/100;
@@ -276,34 +289,35 @@ function setupJourney() {
     const index=Math.round(clamp(y/range)*last);
     if(simple.matches) {
       travel=null;
-      queued=0;
+      destination=0;
+      stage.removeAttribute('data-moving');
       film.stop();
       if(previousT!==0)finance.resume();
       render(0);
-    } else if(!travel || y>range+2 || index!==current) {
+    } else if(!travel || y>range+2 || Math.abs(y-stopY(current))>range/last*.75) {
       if(current!==index || previousT<0 || travel) {
-        queued=0;
         finish(index);
       }
     } else {
       const job=travel;
       // Use animation time (not integer scrollY). Never jump across several
       // poses after a slow frame, initial decode or a background tab.
+      const previousElapsed=job.elapsed;
       job.elapsed+=job.previous ? Math.min(96,time-job.previous) : 0;
       job.previous=time;
+      if(job.started) {
+        const offset=job.pair===3 && !job.reverse ? job.duration*.385 : 0;
+        job.elapsed=Math.max(previousElapsed,offset+film.sync(job.elapsed-offset));
+      }
       const phase=clamp(job.elapsed/job.duration);
       const progress=.5-.5*Math.cos(Math.PI*phase);
       pose=job.from+(job.to-job.from)*progress;
       if(job.pair===3) {
         const forward=job.reverse ? 1-phase : phase;
         const cut=.385;
-        pose=forward<cut ? job.from+(job.to-job.from)*progress :
+        const start=job.reverse?job.to:job.from;
+        pose=forward<cut ? start+(.566-start)*ease(forward,0,cut) :
           .566+.089*map(forward,cut,1);
-        // Keep the colour sweep and cushion exit continuous into the first frame.
-        if(forward<cut) {
-          const start=job.reverse?job.to:job.from;
-          pose=start+(.566-start)*ease(forward,0,cut);
-        }
         if(!job.started && (job.reverse || forward>=cut)){
           job.started=true;
           film.play(job.reverse?'reveal-back':'reveal');
@@ -315,10 +329,8 @@ function setupJourney() {
       render(pose);
       if(phase===1){
         if(job.pair===0) travel=null;
-        else finish(current);
-        const dir=queued;
-        queued=0;
-        if(dir)advance(dir);
+        else finish(current,true);
+        if(destination!==current) move(current+Math.sign(destination-current));
       }
     }
     window.finale.render(y,time);
@@ -341,5 +353,5 @@ function setupJourney() {
   simple.addEventListener('change',resize);
   document.fonts.ready.then(resize);
   tick(performance.now());
-  if(location.hash==='#featured' && !simple.matches) move(1);
+  if(location.hash==='#featured' && !simple.matches) {destination=1;move(1)}
 }

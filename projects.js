@@ -92,13 +92,19 @@ document.addEventListener('DOMContentLoaded', () => {
   observer.observe(process);
 
   const maxButton=q('#max-contact');
+  const maxInfo=q('#max-info');
+  const displayPhone=maxInfo.textContent;
   maxButton.onclick=async()=>{
     const phone=q('a[href^="tel:"]').getAttribute('href').slice(4);
     try {
       await navigator.clipboard.writeText(phone);
-      q('#max-info').textContent='Номер скопирован. Вставьте его в поиск MAX.';
+      maxInfo.textContent='Номер скопирован. Вставьте его в поиск MAX.';
     } catch {
-      q('#max-info').textContent='Найдите нас в MAX по номеру '+phone;
+      const number=document.createElement('span');
+      number.textContent=displayPhone;
+      number.style.whiteSpace='nowrap';
+      number.style.userSelect='all';
+      maxInfo.replaceChildren('Найдите нас в MAX по номеру ',number);
     }
   };
 });

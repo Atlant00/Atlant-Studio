@@ -3,12 +3,17 @@
  * Geometry is static; only the view, wheel angle and light rig change on scroll.
  */
 (() => {
-  // The live GPU scene is reserved for the draggable miniature. The same
-  // renderer also drives the offline, full-screen camera moves.
+  // Share the geometry and shadow pass between the parked wheel, the
+  // draggable preview and the offline camera renderer.
   const table=document.querySelector('.turntable');
-  const panel=document.querySelector('.tire > canvas')?.parentElement || table;
-  const canvas=panel?.querySelector('canvas');
+  const stage=document.querySelector('.tire > canvas');
+  if(stage) setup(stage,stage.classList.contains('wheel-live'));
+  if(table && (!stage || stage.classList.contains('wheel-live'))) setup(table.querySelector('canvas'),false);
+
+  function setup(canvas, live) {
   if(!canvas) return;
+  const panel=canvas.parentElement;
+  let keyShift=0, garageReady=false;
 
   const TAU = Math.PI * 2;
   const pitchCount = 64;
@@ -270,6 +275,21 @@
     uniform vec2 projection, centre, invSize;
     uniform float spin, fill, closeup;
     uniform sampler2D grain, lettering, workshop;
+    uniform highp sampler2DShadow shadows;
+    uniform vec2 lamp;
+    // Orthographic key light. Both passes use the same shear along Y.
+    // Increase the filter radius away from the contact patch.
+    float visibility(vec3 p,float radius,float bias) {
+      vec3 uv=vec3(.5+.25*(p.xz-lamp*p.y),.5-.25*p.y-bias);
+      if(max(abs(uv.x-.5),abs(uv.y-.5))>.48) return 1.;
+      vec2 offset=vec2(radius,0.);
+      float sum=0.;
+      for(int i=0;i<12;i++){
+        offset=mat2(-.73737,.67549,-.67549,-.73737)*offset;
+        sum+=texture(shadows,uv+vec3(offset*sqrt((float(i)+.5)/12.),0.));
+      }
+      return sum/12.;
+    }
     in vec3 P,N;
     in vec4 surface;
     out vec4 color;
@@ -300,7 +320,10 @@
       // The garage and strip lights are reflected in the clear coat.
       vec2 uv=vec2(.5+atan(r.x,r.z)*.15915,.5-asin(clamp(r.y,-1.,1.))*.31831);
       vec3 room=textureLod(workshop,uv,1.7).rgb;
-      return .74*tint+room*vec3(.81,.9,1.)*(.27+.38*max(0.,-r.y));
+      vec3 key=normalize(vec3(lamp.x,1.,lamp.y));
+      float streak=strip(r.z-key.z,.034,.099)*smoothstep(.2,.82,r.y);
+      return .63*tint+room*vec3(.81,.9,1.)*(.22+.33*max(0.,-r.y))
+        +cool*(.53*streak+1.6*lobe(r,key,48.));
     }
 
     vec3 backdrop(vec2 uv) {
@@ -323,13 +346,11 @@
         vec2 b=ground*vec2(.93,1.1);
         float occlusion=exp(-dot(b,b));
         float grit=texture(grain,ground*1.7).r;
-        vec2 castA=vec2(dot(ground,vec2(.20,.98)),dot(ground,vec2(-.98,.20)));
-        vec2 castB=vec2(dot(ground,vec2(.44,-.898)),dot(ground,vec2(.898,.44)));
-        float spread=.38+.21*abs(castA.x);
-        float mainShade=exp(-pow(abs(castA.x-.96)*.73,2.)-pow(abs(castA.y)/spread,2.));
-        float edgeShade=exp(-pow(abs(castB.x-.57)*.9,2.)-pow(abs(castB.y)*2.1,2.));
-        c*=(.95+.10*grit)*(1.-.997*contact)*(1.-.72*occlusion);
-        c*=(1.-.78*mainShade)*(1.-.48*edgeShade);
+        float spread=.001+.023*smoothstep(.04,1.9,length(ground));
+        float sun=visibility(vec3(ground.x,-1.,ground.y),spread,.0004);
+        float bounce=exp(-dot(ground+lamp,ground+lamp)*.68);
+        c*=(.95+.10*grit)*(1.-.99*contact)*(1.-.77*occlusion);
+        c*=mix(.32,1.,sun)*(1.-.28*bounce);
       }
       return c*(1.-.32*dot(q,q));
     }
@@ -393,7 +414,9 @@
       lit+=rim*(cool*.28+rimLight*.65*smoothstep(.19,.35,P.x));
       lit+=cool*.21*lobe(R,vec3(-.14,.28,.96),9.);
       lit+=cool*.205*lobe(R,vec3(.74,.67,.06),19.);
-      return lit*value*ao;
+      vec3 key=normalize(vec3(lamp.x,1.,lamp.y));
+      lit+=cool*(.32*lobe(R,key,23.)+.04*max(0.,dot(n,key)));
+      return lit*value*ao*.89;
     }
 
     vec3 metal(vec3 n,vec3 V,float ao,float kind) {
@@ -451,9 +474,7 @@
         float face=smoothstep(.269,.281,r)*(1.-smoothstep(.49,.504,r));
         base=vec3(.20,.208,.22)+vec3(tracks+.25*flare+.13*bevel);
         reflectance*=.16;
-        float spokes=abs(fract(surface.y*5.+.5)-.5);
-        float spokeShade=strip(spokes-(.012+.52*(r-.17))*.795,.025,.048);
-        ao*=(1.-.96*cut)*(.39+.61*face)*(1.-.52*spokeShade);
+        ao*=(1.-.96*cut)*(.39+.61*face);
       } else {
         reflectance*=.65;
       }
@@ -472,7 +493,10 @@
       vec3 n=normalize(N), V=normalize(camera-P);
       float ao=surface.w*(.14+.86*smoothstep(-1.,-.51,P.y));
       vec3 rgb=surface.z<1.5 ? rubber(n,V,ao,surface.z>.5) : metal(n,V,ao,surface.z);
-      rgb*=fill;
+      float facing=dot(n,normalize(vec3(lamp.x,1.,lamp.y)));
+      float direct=visibility(P+n*.003,.0019,.00065);
+      float strength=surface.z==6. ? .70 : (surface.z<1.5 ? .30 : .43);
+      rgb*=fill*(1.-strength*(1.-direct)*smoothstep(-.1,.24,facing));
       if(closeup>0.) {
         // Carry the soft highlight and angled grain across the cut into rubber.
         // Coordinates rotate with the mould, keeping the texture fixed on the tread.
@@ -556,8 +580,48 @@
       throw new Error(gl.getShaderInfoLog(vs)+' '+gl.getShaderInfoLog(fs)+' '+gl.getProgramInfoLog(program));
     }
     gl.useProgram(program);
+    // A real depth pass reuses the tyre, split spokes and bolt instances.
+    const depth=gl.createProgram();
+    function depthShader(type,source) {
+      const shader=gl.createShader(type);
+      gl.shaderSource(shader,source);
+      gl.compileShader(shader);
+      gl.attachShader(depth,shader);
+      gl.deleteShader(shader);
+    }
+    depthShader(gl.VERTEX_SHADER,`#version 300 es
+      layout(location=0) in vec3 position;
+      uniform float spacing, spin;
+      uniform vec2 lamp;
+      void main(){
+        float a=spin+float(gl_InstanceID)*spacing;
+        vec3 p=vec3(position.x,mat2(cos(a),-sin(a),sin(a),cos(a))*position.yz);
+        gl_Position=vec4((p.xz-lamp*p.y)*.5,-p.y*.5,1.);
+      }`);
+    depthShader(gl.FRAGMENT_SHADER,`#version 300 es
+      precision highp float;
+      void main(){}`);
+    gl.linkProgram(depth);
+    if(!gl.getProgramParameter(depth,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(depth));
+    const du={};
+    for (const name of ['spin','spacing','lamp']) du[name]=gl.getUniformLocation(depth,name);
+    const depthSize=live ? 1536 : 1024;
+    const target=gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER,target);
+    const depthMap=gl.createTexture();
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D,depthMap);
+    gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,depthSize,depthSize);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depthMap,0);
+    gl.drawBuffers([gl.NONE]);
+    gl.readBuffer(gl.NONE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    gl.uniform1i(gl.getUniformLocation(program,'shadows'),3);
     const u={};
-    for(const name of ['spin','spacing','projection','centre','view','camera','invSize','fill','closeup']){
+    for(const name of ['spin','spacing','projection','centre','view','camera','invSize','fill','closeup','lamp']){
       u[name]=gl.getUniformLocation(program,name);
     }
     function texture(name,unit) {
@@ -593,7 +657,9 @@
       gl.bindTexture(gl.TEXTURE_2D,workshop);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,floor);
       gl.generateMipmap(gl.TEXTURE_2D);
+      garageReady=true;
       if(lastT>=0 && lastT<.82)paint(lastT,aspect);
+      if(live && panel.dataset.lit) canvas.classList.add('on');
 
     };
     floor.src='assets/garage.webp';
@@ -602,6 +668,24 @@
     const matrix=new Float32Array(9);
     return (t,aspect,warm=false)=>{
       const w=warm?32:canvas.width, h=warm?32:canvas.height;
+      const rotation=.31-.43*ease(.01,.48,t)-1.44*ease(.43,1.12,t)+manualSpin;
+      const lx=.74+.28*keyShift, lz=-.46+.64*keyShift;
+      gl.useProgram(depth);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,target);
+      gl.viewport(0,0,depthSize,depthSize);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.uniform2f(du.lamp,lx,lz);
+      gl.uniform1f(du.spin,rotation);
+      gl.disable(gl.CULL_FACE);
+      for(const {vao,instances,count} of parts) {
+        gl.bindVertexArray(vao);
+        gl.uniform1f(du.spacing,TAU/instances);
+        gl.drawElementsInstanced(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0,warm?1:instances);
+      }
+      gl.enable(gl.CULL_FACE);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+      gl.useProgram(program);
+      gl.uniform2f(u.lamp,lx,lz);
       gl.viewport(0,0,w,h);
       gl.clear(gl.DEPTH_BUFFER_BIT);
       const vertical=aspect<=.9;
@@ -631,7 +715,7 @@
       gl.uniform2f(u.projection,lens/aspect,lens);
       gl.uniform2f(u.centre,vertical?0:.09*frameMix,(vertical?.084:.02)*frameMix);
       gl.uniform2f(u.invSize,1/w,1/h);
-      gl.uniform1f(u.spin,.31-.43*ease(.01,.48,t)-1.44*ease(.43,1.12,t)+manualSpin);
+      gl.uniform1f(u.spin,rotation);
       gl.uniform1f(u.fill,.41+.59*ease(.05,.24,t));
       gl.uniform1f(u.closeup,1-ease(.025,.185,t));
       for(const {vao,instances,count} of parts) {
@@ -656,11 +740,13 @@
     dirty=true;
   }
   function resize() {
-    const w=panel.clientWidth, h=panel.clientHeight;
+    const vertical=matchMedia('(max-aspect-ratio:9/10)').matches;
+    const w=live ? (vertical ? 848 : 1920) : panel.clientWidth;
+    const h=live ? (vertical ? 1792 : 1080) : panel.clientHeight;
     if(!w || !h) return;
     if(width===w && height===h && !dirty) return;
     width=w; height=h; aspect=w/h;
-    scale=Math.min(Math.max(1.35,devicePixelRatio||1),2.1,Math.sqrt(2450000/(w*h)));
+    scale=live ? 1 : Math.min(Math.max(1.35,devicePixelRatio||1),2.1,Math.sqrt(2450000/(w*h)));
     size();
   }
   function initialize() {
@@ -724,6 +810,58 @@
     attempted=false;
     if(lastT>=0) render(lastT,performance.now());
   });
+  if(live) {
+    // Match the exact lens and aspect of the last video frame. Only the
+    // lighting moves after the camera settles. Stop once the softbox rests.
+    let frame=0, shown=false, start=0, aim=0;
+    const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+    function relight(now) {
+      frame=0;
+      if(!shown || document.hidden) return;
+      resize();
+      const p=Math.min(1,(now-start)/1650);
+      const target=p<1 ? -.78+1.23*ease(0,1,p) : aim;
+      keyShift+=(target-keyShift)*.32;
+      dirty=true;
+      render(.37,now);
+      if(!paint) return;
+      if(garageReady) canvas.classList.add('on');
+      if(p<1 || Math.abs(target-keyShift)>.015) {
+        frame=requestAnimationFrame(next=>{
+          // Software WebGL can be several frames behind. Skip intermediate
+          // lighting samples instead of queuing work ahead of the next swipe.
+          if(next-now>105) {
+            keyShift=aim;
+            start=next-1650;
+          }
+          relight(next);
+        });
+      }
+    }
+    function hide() {
+      shown=false;
+      delete panel.dataset.lit;
+      cancelAnimationFrame(frame);
+      frame=0;
+      canvas.classList.remove('on');
+    }
+    function show() {
+      if(window.lightMode || reduced.matches || shown) return;
+      shown=true;
+      panel.dataset.lit='true';
+      start=performance.now();
+      keyShift=-.78;
+      aim=.45;
+      frame=requestAnimationFrame(relight);
+    }
+    window.wheelLights={show,hide};
+    addEventListener('pointermove',e=>{
+      if(!shown || e.pointerType!=='mouse' || frame) return;
+      aim=e.clientX/innerWidth*2-1;
+      if(!frame) frame=requestAnimationFrame(relight);
+    },{passive:true});
+    return;
+  }
   window.wheelScene={prepare,render,resize};
   if(panel!==table) return;
   const knob=document.querySelector('#spin');
@@ -738,6 +876,7 @@
     }
     resize();
     manualSpin=Number(knob.value)*TAU/360;
+    keyShift=Math.sin(manualSpin)*.68;
     dirty=true;
     render(.37,performance.now());
   }
@@ -761,4 +900,5 @@
     update();
   });
   table.onlostpointercapture=()=>drag=null;
+  }
 })();

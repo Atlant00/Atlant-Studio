@@ -517,7 +517,7 @@ details p{max-width:40em;font-weight:500;line-height:1.55;color:#bbc8d9;font-siz
 .channels>*{display:flex;justify-content:center;align-items:center;gap:9px;border-radius:40px;padding:12px 19px;font-size:15px;color:#fff7ee;border:1px solid #ffe6c640;background:linear-gradient(115deg,#fff1,transparent)}
 .channels svg{height:21px;width:21px;fill:currentColor}
 .channels>*:hover{transform:translateY(-3px);color:#17120c;background:#ffecd9}
-#max-info{color:#d1c5ba;font-size:14px;user-select:text;padding:0 12px;min-height:23px}
+#max-info{color:#d1c5ba;font-size:14px;-webkit-user-select:text;user-select:text;padding:0 12px;min-height:23px}
 @media(max-width:1110px){.exhibits{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:740px){.split,.exhibits{grid-template-columns:1fr}.exhibits{gap:18px}.exhibit{min-height:360px}.product svg{height:110px}.channels{display:grid;grid-template-columns:1fr 1fr;width:min(90%,375px)}.channels>*{font-size:14px;padding:12px 5px}.idea{--fixture:min(43svh,78vw)}.idea-message{margin-top:3svh}.tabs{gap:2px}.story.money{margin-top:64svh}}
 
