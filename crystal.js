@@ -3887,11 +3887,11 @@ void main(){
     float arc=6.2831853*vUV.y;
     float band=abs(sin(arc));
     // Broad hand-cut crystal inset, bordered by a pair of rolled metal lips.
-    float width=.29+.18*sin(vUV.x*12.566+.33)+.36*crystal;
+    float width=.29+.18*sin(vUV.x*12.566+.33)+.72*crystal;
     float cut=1.-smoothstep(width-.025,width+.01,band);
     float lip=band-width;
     float roll=stripe(lip-.033,.016,.018)-stripe(lip-.084,.015,.022);
-    vec2 grid=vec2(66.*vUV.x, 10.*vUV.y);
+    vec2 grid=vec2(37.*vUV.x, 7.*vUV.y);
     vec2 diamond=fract(vec2(grid.x+grid.y,grid.x-grid.y))-.5;
     float fillet=min(.5-abs(diamond.x),.5-abs(diamond.y));
     vec2 slopes=sign(diamond)*smoothstep(vec2(.0),vec2(.035),abs(diamond));
@@ -3899,7 +3899,7 @@ void main(){
     vec2 facet=vec2(slopes.x+slopes.y,slopes.x-slopes.y);
     float braid=fract(89.*vUV.x+11.*vUV.y)-.5;
     float ridges=stripe(lip-.214,.051,.035)*braid*.1;
-    vec3 bevel=normalize(N+B*(.11*roll+.025*sin(6.*arc+.8*sin(12.566*vUV.x))) + cut*(.048*T*facet.x+.062*B*facet.y)*(.24+.76*crystal) + (.084*T+.108*B)*ridges);
+    vec3 bevel=normalize(N+B*(.11*roll+.025*sin(6.*arc+.8*sin(12.566*vUV.x))) + cut*(.105*T*facet.x+.126*B*facet.y)*(.24+.76*crystal) + (.084*T+.108*B)*ridges);
     vec3 R=reflect(-V,bevel);
     float mirror=studio(R);
     // Refract to the far wall of the local tube, then sample the exit ray
@@ -3923,8 +3923,11 @@ void main(){
     light*=1.-.83*under*(1.-smoothstep(-.23,.1,vPosition.z));
     alpha=mix(1.,.75+.25*min(1.,light+edge),cut);
   float color=pow(1.-exp(-light*1.19),.66);
-  gl_FragColor=vec4(vec3(color)*vec3(.97,.984,1.)+vec3(.015,.021,.029)*edge,alpha);
-}`;function fp(i){let t=document.createElement("canvas"),e=t.getContext("webgl2",{alpha:!0,antialias:!0,premultipliedAlpha:!1});if(!e)return;let n=new Vr({canvas:t,context:e,alpha:!0,antialias:!0,premultipliedAlpha:!1}),s=new zi,r=new ge(31,1,.1,40),a={value:0},o={value:0},c={value:0},l=new Se(hp(),new Ie({vertexShader:up,fragmentShader:dp,transparent:!0,uniforms:{crystal:o,graphite:c,time:a}}));s.add(l);let h=Number(i.dataset.look||0),d=0;i.appendChild(t);let f=matchMedia("(prefers-reduced-motion: reduce)"),p=!1,_=!1,v=0,m=0,u=0,A=0,E=0,S=1,C=1,w=0,P=0;function N(){n.setPixelRatio(S),n.setSize(u,A,!1)}function M(){let O=a.value;r.position.set(.13*Math.sin(.37*O),.11*Math.sin(.53*O),E+.066*Math.sin(.63*O)),r.lookAt(0,0,0),l.rotation.set(.16*Math.cos(O*.56)+d*.65,.21*Math.sin(O*.43)-.16+c.value*.52+d,.322+.058*Math.sin(O*.41)-o.value*.53+c.value*.08,"ZXY"),n.render(s,r),i.classList.add("loaded")}function y(O){let G=v?Math.min(120,O-v):0;v=O,a.value+=G/1250;let Y=1-Math.exp(-G/235);if(o.value+=(+(h===1)-o.value)*Y,c.value+=(+(h===2)-c.value)*Y,G>0&&(w+=G,++P===45)){let X=w/P,et=X>23?Math.max(Math.min(.82,C),S*.84):X<15?Math.min(C,S*1.07):S;et!==S&&(S=et,N()),w=P=0}M(),m=requestAnimationFrame(y)}function I(){cancelAnimationFrame(m),v=0,!(!p||_||document.hidden||!u||!A||d>=1||document.querySelector("dialog[open]"))&&(f.matches?M():m=requestAnimationFrame(y))}function V(){u=i.clientWidth,A=i.clientHeight,!(!u||!A)&&(r.aspect=u/A,E=Math.max(4.02/r.aspect,2.88)/(2*Math.tan(r.fov*Math.PI/360)),r.updateProjectionMatrix(),C=Math.min(Math.max(window.devicePixelRatio||1,1.25),2.4,Math.sqrt(19e5/(u*A))),S=C,N(),I())}t.addEventListener("webglcontextlost",O=>{O.preventDefault(),_=!0,i.classList.remove("loaded"),I()}),t.addEventListener("webglcontextrestored",()=>{_=!1,V()}),new IntersectionObserver(([O])=>{p=O.isIntersecting,I()}).observe(i),new ResizeObserver(V).observe(i);for(let O of document.querySelectorAll("dialog"))new MutationObserver(I).observe(O,{attributes:!0,attributeFilter:["open"]});window.chromeLoop={change(O){h=O,f.matches&&(o.value=+(O===1),c.value=+(O===2),I())},progress(O){let G=d<1;d=O,G!==O<1&&I()}},f.addEventListener("change",I),document.addEventListener("visibilitychange",I),V()}var Jl=document.getElementById("shards");if(Jl)try{fp(Jl)}catch(i){console.warn("3D unavailable",i)}})();
+  vec3 prism=vec3(studio(normalize(exitRay+.023*B)),studio(exitRay),studio(normalize(exitRay-.023*B)));
+  vec3 ice=vec3(.68,.84,1.)*color+vec3(.2,.15,.1)*color*color;
+  ice+=.16*prism+.16*join*cut*edge+.24*pow(edge,3.);
+  gl_FragColor=vec4(mix(vec3(color)*vec3(.97,.984,1.),ice,crystal),alpha*(1.-crystal*.3*(1.-color)));
+}`;function fp(i){let t=document.createElement("canvas"),e=t.getContext("webgl2",{alpha:!0,antialias:!0,premultipliedAlpha:!1});if(!e)return;let n=new Vr({canvas:t,context:e,alpha:!0,antialias:!0,premultipliedAlpha:!1}),s=new zi,r=new ge(31,1,.1,40),a={value:0},o={value:1},c={value:0},l=new Se(hp(),new Ie({vertexShader:up,fragmentShader:dp,transparent:!0,uniforms:{crystal:o,graphite:c,time:a}}));s.add(l);let h=Number(i.dataset.look||0),d=0;i.appendChild(t);let f=matchMedia("(prefers-reduced-motion: reduce)"),p=!1,_=!1,v=0,m=0,u=0,A=0,E=0,S=1,C=1,w=0,P=0;function N(){n.setPixelRatio(S),n.setSize(u,A,!1)}function M(){let O=a.value;r.position.set(.13*Math.sin(.37*O),.11*Math.sin(.53*O),E+.066*Math.sin(.63*O)),r.lookAt(0,0,0),l.rotation.set(.16*Math.cos(O*.56)+d*.65,.46*Math.sin(O*.54)-.11+c.value*.52+d,.25+.09*Math.sin(O*.41)+o.value*.04+c.value*.08,"ZXY"),n.render(s,r),i.classList.add("loaded")}function y(O){let G=v?Math.min(120,O-v):0;v=O,a.value+=G/1250;let Y=1-Math.exp(-G/235);if(o.value+=(+(h===0)-o.value)*Y,c.value+=(+(h===2)-c.value)*Y,G>0&&(w+=G,++P===45)){let X=w/P,et=X>23?Math.max(Math.min(.82,C),S*.84):X<15?Math.min(C,S*1.07):S;et!==S&&(S=et,N()),w=P=0}M(),m=requestAnimationFrame(y)}function I(){cancelAnimationFrame(m),v=0,!(!p||_||document.hidden||!u||!A||d>=1||document.querySelector("dialog[open]"))&&(f.matches?M():m=requestAnimationFrame(y))}function V(){u=i.clientWidth,A=i.clientHeight,!(!u||!A)&&(r.aspect=u/A,E=Math.max(4.02/r.aspect,2.88)/(2*Math.tan(r.fov*Math.PI/360)),r.updateProjectionMatrix(),C=Math.min(Math.max(window.devicePixelRatio||1,1.25),2.4,Math.sqrt(19e5/(u*A))),S=C,N(),I())}t.addEventListener("webglcontextlost",O=>{O.preventDefault(),_=!0,i.classList.remove("loaded"),I()}),t.addEventListener("webglcontextrestored",()=>{_=!1,V()}),new IntersectionObserver(([O])=>{p=O.isIntersecting,I()}).observe(i),new ResizeObserver(V).observe(i);for(let O of document.querySelectorAll("dialog"))new MutationObserver(I).observe(O,{attributes:!0,attributeFilter:["open"]});window.chromeLoop={change(O){h=O,f.matches&&(o.value=+(O===0),c.value=+(O===2),I())},progress(O){let G=d<1;d=O,G!==O<1&&I()}},f.addEventListener("change",I),document.addEventListener("visibilitychange",I),V()}var Jl=document.getElementById("shards");if(Jl&&!window.lightMode)try{fp(Jl)}catch(i){console.warn("3D unavailable",i)}})();
 /*! Bundled license information:
 
 three/build/three.core.js:

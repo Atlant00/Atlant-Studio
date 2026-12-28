@@ -623,20 +623,41 @@
     });
   }
 
-  // Don't compete with the hero for network or create a WebGL context on page load.
-  if (!navigator.connection?.saveData) {
-    const warm = () => {
-      if (window.requestIdleCallback) requestIdleCallback(fetchMaterials, {timeout: 2000});
-      else requestAnimationFrame(fetchMaterials);
-    };
-    if (document.readyState === 'complete') warm();
-    else window.addEventListener('load', warm, {once: true});
+  // Keep the original tracking shot for the tread-to-ground match cut.
+  // Position the landing relative to the photographed lane, including portrait crops.
+  const plate = new Image();
+  const label = document.createElement('strong');
+  plate.alt = '';
+  plate.className = 'viaduct';
+  label.className = 'lane-word';
+  label.textContent = 'КАЖЕТСЯ.';
+  label.setAttribute('aria-hidden','true');
+  stage.append(plate,label);
+  let pose = 0;
+  function interchange(t) {
+    pose = t;
+    if (!plate.naturalWidth || !width || !height) return false;
+    const alpha = ease(.085,.205,t);
+    const lift = ease(.08,.38,t);
+    const landing = ease(.55,.806,t);
+    const scale = Math.max(width/1672,height/941)*(1+.11*ease(.32,1,t)+.7*(1-lift));
+    const x = (width-1672*scale)*.405;
+    const y = (height-941*scale)*(.92-.19*lift);
+    plate.style.transform = 'translate3d('+x+'px,'+y+'px,0) scale('+scale+')';
+    plate.style.opacity = alpha;
+    const targetX=x+740*scale, targetY=y+852*scale;
+    const size = Math.min(width*.78,height*1.1);
+    const reach = mix(size,119*scale,landing);
+    label.style.opacity = ease(.224,.33,t)*(1-ease(.785,.825,t));
+    label.style.transform='translate3d('+mix(width*.5,targetX,landing)+'px,'+mix(height*.57,targetY,landing)+'px,0) translate(-50%,-50%) perspective(900px) rotateZ('+(-116*landing)+'deg) rotateX('+(34*Math.sin(landing*Math.PI))+'deg) scale('+reach/label.offsetWidth+')';
+    return alpha===1;
   }
-
+  plate.onload=()=>interchange(pose);
   function prepare() {
+    if(!plate.src)plate.src='assets/autobahn.webp';
     if (initialized || lost) return;
     initialized = true;
-    gl = canvas.getContext('webgl2', {alpha: false, antialias: devicePixelRatio < 1.25 && innerWidth < 2000, powerPreference: 'low-power'});
+    gl = window.lightMode ? null : canvas.getContext('webgl2', {alpha: false, antialias: devicePixelRatio < 1.25 && innerWidth < 2000, powerPreference: 'low-power'});
     if (!gl) {
       fallback();
       return;
@@ -708,6 +729,7 @@
 
   function draw(t) {
     if (!width || !height) return;
+    if(interchange(t)) return;
     const f = camera(t, width / height);
     if (poster) {
       drawPoster(t, f);

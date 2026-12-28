@@ -27,7 +27,7 @@
   width: 100%;
   height: 100%;
   display: grid;
-  padding: 3.5cqh 4.8cqw 4cqh;
+  padding: 6.4cqh 4.8cqw 4cqh;
   gap: 1.8cqh;
   grid-template-rows: 7fr 11fr 49fr 19fr 38fr;
 }

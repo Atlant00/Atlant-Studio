@@ -30,3 +30,6 @@
   letter-spacing: -.05em;
   transform-origin: 0 0;
 }
+.viaduct,.lane-word{position:absolute;top:0;left:0;opacity:0;pointer-events:none;z-index:2}
+.viaduct{width:1672px;height:941px;max-width:none;transform-origin:0 0}
+.lane-word{font:800 150px/1 Manrope,sans-serif;letter-spacing:-.063em;color:#fcfcfc;text-shadow:0 4px 26px #0004;white-space:nowrap;z-index:3}

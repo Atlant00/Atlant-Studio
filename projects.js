@@ -1,4 +1,6 @@
+window.lightMode = navigator.connection?.saveData || navigator.deviceMemory <= 2 || matchMedia('(prefers-reduced-motion: reduce)').matches;
 window.projects = [
+  {name:'Тёплый круг',id:'coffee',category:'Сайты',language:'CSS',description:'Концепт кофейни. Меню с выбором напитков и описанием вкуса.'},
   {
     name: 'SONIQ',
     id: 'SONIQ',
@@ -79,3 +81,7 @@ window.projects = [
     language: 'HTML',
   },
 ];
+
+for (const project of window.projects) {
+  project.url = project.id === 'coffee' ? 'coffee.html' : 'https://atlant00.github.io/' + project.id + '/';
+}

@@ -11,7 +11,7 @@
   // per fragment. Clamp the outer edge so ultrawide screens never get a twin.
   const vertex = `#version 300 es
     uniform vec2 size;
-    uniform float zoom, arrival;
+    uniform float zoom, arrival, glide;
     out vec2 uv, screen;
     void main() {
       vec2 xy=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
@@ -23,7 +23,9 @@
       vec2 cup=vec2(865.,585.);
       vec2 base=vec2(1164.,418.);
       vec2 anchor=mix(center*size+(cup-base)*scale,.5*size,smoothstep(0.,.75,zoom));
-      float a=zoom*.26;
+      float wave=sin(glide*6.283);
+      anchor+=size*vec2((phone?0.:-.216)*(1.-arrival)+wave*.017,(1.-arrival)*.13-.016*wave)*(1.-zoom);
+      float a=zoom*.26+.32*(1.-arrival)+.052*wave;
       vec2 q=mat2(cos(a),sin(a),-sin(a),cos(a))*(screen*size-anchor);
       float mag=exp(zoom*log(19.))*(.84+.16*arrival);
       uv=(cup+q/(scale*mag))/vec2(1672.,941.);
@@ -54,7 +56,7 @@
       if(size.x/size.y<=.9) color=mix(color,floorColor,smoothstep(.808,1.,uv.y));
       else {
         float side=smoothstep(.948,1.06,uv.x);
-        float bottom=smoothstep(.87,1.,uv.y)*max(smoothstep(.0,.28,size.y/size.x-.57),1.-smoothstep(.72,1.,arrival));
+        float bottom=smoothstep(.89,1.,uv.y);
         color=mix(color,floorColor,max(side,bottom));
       }
       vec2 point=screen-.5;
@@ -79,7 +81,7 @@
     }
   }
   function prepare() {
-    if (attempted || !images.every(img=>img.complete && img.naturalWidth)) return;
+    if (window.lightMode || attempted || !images.every(img=>img.complete && img.naturalWidth)) return;
     attempted=true;
     try {
       // A transparent drawing buffer leaves the matching photo visible until
@@ -97,7 +99,7 @@
       gl.linkProgram(pipeline);
       if (!gl.getProgramParameter(pipeline,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pipeline));
       gl.useProgram(pipeline);
-      locations=['size','finish','zoom','arrival'].map(name=>gl.getUniformLocation(pipeline,name));
+      locations=['size','finish','zoom','arrival','glide'].map(name=>gl.getUniformLocation(pipeline,name));
       images.forEach((img,i)=>{
         gl.activeTexture(gl.TEXTURE0+i);
         gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
@@ -142,28 +144,29 @@
     }
     gl.viewport(0,0,bw,bh);
   }
-  function render(hue,zoom,arrival) {
+  function render(hue,zoom,arrival,glide=0) {
     prepare();
-    if (!dirty && previous && previous[0]===hue && previous[1]===zoom && previous[2]===arrival) return;
+    if (!dirty && previous && previous[0]===hue && previous[1]===zoom && previous[2]===arrival && previous[3]===glide) return;
     const inverse=hue>(portrait ? .61 : 1.28);
     box.parentElement.style.color=inverse?'white':'#0a111c';
     if (dirty || previous?.[0]!==hue) {
       plates[1].style.opacity=Math.min(hue,1);
       plates[2].style.opacity=Math.max(hue-1,0);
     }
-    previous=[hue,zoom,arrival];
+    previous=[hue,zoom,arrival,glide];
     dirty=false;
     if (program) {
       gl.uniform2f(locations[0],canvas.width,canvas.height);
       gl.uniform1f(locations[1],hue);
       gl.uniform1f(locations[2],zoom);
+      gl.uniform1f(locations[4],glide);
       gl.uniform1f(locations[3],arrival);
       gl.drawArrays(gl.TRIANGLES,0,3);
       clearTimeout(settle);
       settle=setTimeout(presentLastFrame,90);
     } else {
       const mag=Math.exp(zoom*2.7)*(.84+.16*arrival);
-      plates[2].style.transform='scale('+mag+') rotate('+(-zoom*14)+'deg)';
+      for(const plate of plates) plate.style.transform='translateY('+(-2*Math.sin(glide*6.283))+'%) scale('+mag+') rotate('+(-zoom*14-12*(1-arrival))+'deg)';
     }
   }
   for(const image of images) image.addEventListener('load',()=>{

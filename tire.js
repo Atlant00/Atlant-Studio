@@ -256,7 +256,7 @@
     uniform mat3 view;
     uniform vec2 projection, centre, invSize;
     uniform float spin, fill, morph, roll, closeup;
-    uniform sampler2D grain, lettering, asphalt;
+    uniform sampler2D grain, lettering, asphalt, workshop;
     in vec3 P,N;
     in vec4 surface;
     out vec4 color;
@@ -291,9 +291,9 @@
       vec2 q=(uv*2.-1.-centre)/projection;
       vec3 ray=view*vec3(q,-1.);
       float v=length(q);
-      vec3 c=vec3(.018,.021,.027);
-      c+=cool*.22*exp(-20.*dot(q-vec2(-.18,.19),q-vec2(-.18,.19)));
-      c+=flame*.20*exp(-17.*dot(q-vec2(.24,-.15),q-vec2(.24,-.15)));
+      vec3 c=vec3(0.);
+      c+=cool*.015*exp(-20.*dot(q-vec2(-.18,.19),q-vec2(-.18,.19)));
+      c+=flame*.008*exp(-17.*dot(q-vec2(.24,-.15),q-vec2(.24,-.15)));
       if(ray.y<-.001) {
         float distance=(-1.-camera.y)/ray.y;
         vec2 floorUV=camera.xz+distance*ray.xz;
@@ -303,7 +303,10 @@
                   +flame*.52*exp(-1.4*abs(floorUV.x-.88)))*exp(-.26*abs(floorUV.y));
         bounce*=.48+.92*grit.b*grit.b+.27*texture(grain,floorUV*2.7).r;
         bounce*=.58+.42*sat(-floorUV.y+.4);
-        c=mix(c,bounce+vec3(.023),1.-smoothstep(1.3,6.,length(floorUV)));
+        vec2 matUV=vec2(dot(floorUV,vec2(.55,-.835)),dot(floorUV,vec2(.835,.55)))/3.7+vec2(.502,.735);
+        vec3 tile=texture(workshop,clamp(matUV,.012,.987)).rgb;
+        float falloff=1.-smoothstep(.34,.51,max(abs(matUV.x-.5),abs(matUV.y-.47)));
+        c=mix(c,tile*cool*(.56+.48*grit.b)+bounce*.48,falloff);
         c*=1.-.94*contact;
       }
       c*=1.-.7*smoothstep(.22,.85,v);
@@ -359,7 +362,9 @@
       // Filter the narrow studio lights when the highlight spans a subpixel.
       float cone=length(fwidth(R));
       vec3 spec=mix(studio(R),vec3(.39,.42,.46),smoothstep(.15,.95,cone));
-      vec3 reflectance=spec*(.33+.58*rim);
+      vec3 reflectance=spec*(.72+.75*rim);
+      reflectance+=vec3(.98,.99,1.)*strip(R.y-.19,.018,.03)*.74;
+      reflectance+=cool*strip(R.x+.22,.014,.018)*.69;
       vec3 base=vec3(.046,.052,.061)+cool*key*.14;
       if(kind<2.5) {
         base*=.62;
@@ -369,7 +374,9 @@
       } else if(kind<4.5) {
         // Dark recesses, bright machined edges on the spoke faces.
         float face=smoothstep(.72,.93,n.x);
-        base*=.47+face*.73;
+        base*=.41+face*.9;
+        base+=vec3(.024)*sin(r*1190.)*(1.-smoothstep(.001,.0035,fwidth(r)));
+        reflectance+=vec3(.81,.87,.96)*strip(abs(surface.y)-.67,.019,.049)*face;
         reflectance*=.31+face*.85;
         if(r>.16 && r<.648) {
           float edge=smoothstep(.5,.85,abs(surface.y))*smoothstep(.18,.62,n.x);
@@ -525,6 +532,18 @@
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,mould());
     gl.generateMipmap(gl.TEXTURE_2D);
+    const workshop=texture('workshop',3);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([48,48,48,255]));
+    const floor=new Image();
+    floor.onload=()=>{
+      if(gl.isContextLost() || !gl.isTexture(workshop))return;
+      gl.activeTexture(gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_2D,workshop);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,floor);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      if(lastT>=0 && lastT<.82)paint(lastT,aspect);
+    };
+    floor.src='assets/workshop.webp';
     const asphalt=texture('asphalt',2);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,1,1,0,gl.RED,gl.UNSIGNED_BYTE,new Uint8Array([75]));
     const image=new Image();
@@ -551,8 +570,8 @@
       const leave=ease(.43,.81,t);
       const frameMix=approach*(1-leave);
       const orbit=ease(.07,.37,t)*(1-ease(.39,.73,t));
-      const yaw=orbit*1.013;
-      const rise=.115*approach+1.4558*ease(.45,.87,t);
+      const yaw=orbit*1.075;
+      const rise=.205*approach+1.4558*ease(.45,.87,t);
       const tilt=.44*ease(.55,.75,t)*(1-ease(.75,.95,t));
       const cos=Math.cos(yaw), sin=Math.sin(yaw);
       const cy=Math.cos(rise), sy=Math.sin(rise);
@@ -602,13 +621,13 @@
     if(!w || !h) return;
     if(width===w && height===h && !dirty) return;
     width=w; height=h; aspect=w/h;
-    scale=Math.min(devicePixelRatio||1,2.1,Math.sqrt(1760000/(w*h)));
+    scale=Math.min(Math.max(1.35,devicePixelRatio||1),2.1,Math.sqrt(2450000/(w*h)));
     size();
   }
   function initialize() {
     if(attempted) return;
     attempted=true;
-    const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'default'});
+    const gl=window.lightMode ? null : canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'default'});
     if(!gl) {
       panel.classList.add('wheel-fallback');
       return;

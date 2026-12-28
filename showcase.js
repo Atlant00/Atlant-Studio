@@ -1,7 +1,7 @@
 (()=>{
 const q=s=>document.querySelector(s),box=q('#showcase'),may=q('#configure'),host=q('.preview-content')
 let current,clean
-for(const d of [box,may]){
+for(const d of [box,may].filter(Boolean)){
  d.querySelector('.close').onclick=()=>d.close()
  d.onclick=e=>{if(e.target===d)d.close()}
 }
@@ -74,7 +74,10 @@ function draw(view){
  const id=current.id
  for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',b.dataset.view===view)
  host.className='preview-content'
- if(view==='capture'){
+ q('.view-switch').hidden=id==='coffee'
+ if(id==='coffee'){
+   host.innerHTML='<iframe title="Концепт кофейни" src="coffee.html" style="border:0;width:100%;height:50svh"></iframe>'
+ }else if(view==='capture'){
  host.innerHTML='<button class="zoom" aria-label="Изменить масштаб" aria-pressed="false"><img src="large/'+id+'.webp" alt="'+current.name+'"></button>'
  host.firstChild.onclick=zoomCapture
  }else if(id==='ATLANT-Finance'&&window.mountFinance){
@@ -90,6 +93,9 @@ function draw(view){
 }
 window.showProject=p=>{
  current=p;box.dataset.project=p.id;q('#name').textContent=p.name;q('.project-copy').textContent=p.description
+ let link=box.querySelector('.visit')
+ if(!link){link=document.createElement('a'); link.className='visit pill';link.target='_blank';link.rel='noopener';q('.project-copy').after(link)}
+ link.href=p.url;link.textContent='Открыть проект ↗'
  if(!box.open)box.showModal()
  address(p.id);draw('demo');box.scrollTop=0
  const short=window.visibleWorks?.length===1
@@ -102,6 +108,7 @@ for (const b of document.querySelectorAll('[data-view]')) {
 }
 function shift(n){const all=window.visibleWorks||projects;showProject(all[(all.indexOf(current)+all.length+n)%all.length])}
 q('[data-next]').onclick=()=>shift(1);q('[data-previous]').onclick=()=>shift(-1)
+if (!may) return
 const form = q('#services')
 const configure = q('[data-configure]')
 const discuss = q('[data-discuss]')

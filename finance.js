@@ -55,6 +55,7 @@
     screen.setAttribute('role', 'group');
     screen.setAttribute('aria-label', 'ATLANT Finance. Демонстрационные данные за декабрь');
     screen.innerHTML = `
+      <div class="statusbar" aria-label="4:44, сеть, Wi-Fi, полный заряд">4:44<b></b><svg viewBox="0 0 76 16" fill="white" aria-hidden="true"><path d="M1 14V9h3v5zm5 0V7h3v7zm5 0V4h3v10zm5 0V1h3v13zM24 5q9-8 18 0l-2 2q-7-6-14 0zm3 4q6-6 12 0l-2 2q-4-4-8 0zm3 3q3-3 6 0l-3 3z"/><rect x="47" y="2" width="25" height="12" rx="3" stroke="white" fill="none"/><rect x="49" y="4" width="21" height="8" rx="2"/><path d="M74 6q3 2 0 4Z"/></svg></div>
       <div class="af-panel">
         <div class="af-brand">
           ${icon('logo')} ATLANT <span>Finance</span>

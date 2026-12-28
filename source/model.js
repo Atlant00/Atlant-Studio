@@ -116,11 +116,11 @@ void main(){
     float arc=6.2831853*vUV.y;
     float band=abs(sin(arc));
     // Broad hand-cut crystal inset, bordered by a pair of rolled metal lips.
-    float width=.29+.18*sin(vUV.x*12.566+.33)+.36*crystal;
+    float width=.29+.18*sin(vUV.x*12.566+.33)+.72*crystal;
     float cut=1.-smoothstep(width-.025,width+.01,band);
     float lip=band-width;
     float roll=stripe(lip-.033,.016,.018)-stripe(lip-.084,.015,.022);
-    vec2 grid=vec2(66.*vUV.x, 10.*vUV.y);
+    vec2 grid=vec2(37.*vUV.x, 7.*vUV.y);
     vec2 diamond=fract(vec2(grid.x+grid.y,grid.x-grid.y))-.5;
     float fillet=min(.5-abs(diamond.x),.5-abs(diamond.y));
     vec2 slopes=sign(diamond)*smoothstep(vec2(.0),vec2(.035),abs(diamond));
@@ -128,7 +128,7 @@ void main(){
     vec2 facet=vec2(slopes.x+slopes.y,slopes.x-slopes.y);
     float braid=fract(89.*vUV.x+11.*vUV.y)-.5;
     float ridges=stripe(lip-.214,.051,.035)*braid*.1;
-    vec3 bevel=normalize(N+B*(.11*roll+.025*sin(6.*arc+.8*sin(12.566*vUV.x))) + cut*(.048*T*facet.x+.062*B*facet.y)*(.24+.76*crystal) + (.084*T+.108*B)*ridges);
+    vec3 bevel=normalize(N+B*(.11*roll+.025*sin(6.*arc+.8*sin(12.566*vUV.x))) + cut*(.105*T*facet.x+.126*B*facet.y)*(.24+.76*crystal) + (.084*T+.108*B)*ridges);
     vec3 R=reflect(-V,bevel);
     float mirror=studio(R);
     // Refract to the far wall of the local tube, then sample the exit ray
@@ -152,7 +152,10 @@ void main(){
     light*=1.-.83*under*(1.-smoothstep(-.23,.1,vPosition.z));
     alpha=mix(1.,.75+.25*min(1.,light+edge),cut);
   float color=pow(1.-exp(-light*1.19),.66);
-  gl_FragColor=vec4(vec3(color)*vec3(.97,.984,1.)+vec3(.015,.021,.029)*edge,alpha);
+  vec3 prism=vec3(studio(normalize(exitRay+.023*B)),studio(exitRay),studio(normalize(exitRay-.023*B)));
+  vec3 ice=vec3(.68,.84,1.)*color+vec3(.2,.15,.1)*color*color;
+  ice+=.16*prism+.16*join*cut*edge+.24*pow(edge,3.);
+  gl_FragColor=vec4(mix(vec3(color)*vec3(.97,.984,1.),ice,crystal),alpha*(1.-crystal*.3*(1.-color)));
 }`;
 
 function mount(node) {
@@ -162,7 +165,7 @@ function mount(node) {
   const renderer = new WebGLRenderer({ canvas, context, alpha: true, antialias: true, premultipliedAlpha: false });
   const scene = new Scene(), camera = new PerspectiveCamera(31, 1, .1, 40);
   const time = { value: 0 };
-  const crystal = {value:0}, graphite = {value:0};
+  const crystal = {value:1}, graphite = {value:0};
   const loop = new Mesh(makeLoop(), new ShaderMaterial({
     vertexShader, fragmentShader, transparent:true, uniforms:{crystal, graphite, time}
   }));
@@ -182,7 +185,7 @@ function mount(node) {
     const t = time.value;
     camera.position.set(.13 * Math.sin(.37*t), .11 * Math.sin(.53*t), distance + .066*Math.sin(.63*t));
     camera.lookAt(0,0,0);
-    loop.rotation.set(.16 * Math.cos(t*.56)+progress*.65, .21 * Math.sin(t*.43)-.16+graphite.value*.52+progress, .322 + .058 * Math.sin(t*.41)-crystal.value*.53+graphite.value*.08, 'ZXY');
+    loop.rotation.set(.16 * Math.cos(t*.56)+progress*.65, .46 * Math.sin(t*.54)-.11+graphite.value*.52+progress, .25 + .09 * Math.sin(t*.41)+crystal.value*.04+graphite.value*.08, 'ZXY');
     renderer.render(scene,camera);
     node.classList.add('loaded');
   }
@@ -191,7 +194,7 @@ function mount(node) {
     last = now;
     time.value += delta / 1250;
     const k=1-Math.exp(-delta/235);
-    crystal.value+=(Number(look===1)-crystal.value)*k;
+    crystal.value+=(Number(look===0)-crystal.value)*k;
     graphite.value+=(Number(look===2)-graphite.value)*k;
     // Keep a native-rate animation. Adjust pixel cost instead of dropping frames.
     if (delta > 0) {
@@ -241,7 +244,7 @@ function mount(node) {
     change(index){
       look=index;
       if(motion.matches) {
-        crystal.value=Number(index===1);
+        crystal.value=Number(index===0);
         graphite.value=Number(index===2);
         refresh();
       }
@@ -258,7 +261,7 @@ function mount(node) {
 }
 
 const hero = document.getElementById('shards');
-if (hero) {
+if (hero && !window.lightMode) {
   try { mount(hero); }
   catch (error) { console.warn('3D unavailable', error); }
 }

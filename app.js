@@ -29,7 +29,7 @@ function render(items) {
   $('.cards').replaceChildren(
     ...items.map((p) => {
       const id = p.id;
-      const card = document.createElement('button');
+      const card = document.createElement('article');
       card.className = 'card';
       const custom = p.category === 'Приложения' && /^atlant-/i.test(id);
 
@@ -42,11 +42,22 @@ function render(items) {
         '" alt=""></span><span class="caption"><strong>' +
         p.name +
         '</strong><small>' +
-        types[p.category] +
+        types[p.category] + (p.id === 'coffee' ? ' · HTML / CSS' : ' · HTML / CSS / JavaScript') +
         '</small></span><i>' +
         arrow +
         '</i>';
-      card.onclick = () => showProject(p);
+      const button = document.createElement('button');
+      button.className = 'open-work';
+      button.append(...card.childNodes);
+      button.onclick = () => showProject(p);
+      const description = document.createElement('p');
+      description.textContent = p.description;
+      const link = document.createElement('a');
+      link.href = p.url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.textContent = 'Открыть проект ↗';
+      card.append(button, description, link);
       return card;
     }),
   );
@@ -81,6 +92,7 @@ if (catalog) {
   document.querySelectorAll('.details').forEach(button => {
     button.onclick = () => showProject(projects.find(p => p.id === button.dataset.project));
   });
+  render(['ATLANT-Finance','SONIQ','APEX-Drive','ELIA-Dental','ATLANT-Tasks','ATLANT-Workout','ATLANT-CRM','coffee'].map(id=>projects.find(p=>p.id===id)));
   setupJourney();
 }
 
@@ -99,7 +111,7 @@ function setupJourney() {
     const x = map(v,a,b);
     return x*x*(3-2*x);
   };
-  const views = ['Жидкий хром','Белый кристалл','Чёрный хром'];
+  const views = ['Белый кристалл','Жидкий хром','Чёрный хром'];
   let look = 0;
   function change(delta) {
     look = (look + delta + 3) % 3;
@@ -170,7 +182,7 @@ function setupJourney() {
     const exitHero = still?0:ease(t,0,.105);
     const enter = still?1:ease(t,.014,.134);
     const exit = still?0:ease(t,.196,.329);
-    const swap = still?0:ease(t,.268,.34);
+    const swap = still?0:ease(t,.248,.322);
     const zoom = still?0:ease(t,.518,.611);
     const rubber = still?0:ease(t,.58,.612);
     const wheelT = still ? .34 : map(t,.584,.784);
@@ -195,12 +207,13 @@ function setupJourney() {
       graph.style.opacity=(1-swap)*.62;
       graph.style.strokeDashoffset=1-ease(still ? .21 : t,.044,.21);
       const arc=Math.sin(exit*Math.PI);
-      const x=(portrait?77:86)*exit*exit-arc*5;
-      const z=arc*36-18*(1-enter)-exit*12;
-      const lift=(1-enter)*48-arc*8+exit*12;
+      const x=(portrait?88:106)*(1-Math.cos(exit*Math.PI*.5));
+      const turn=54*exit;
+      const z=arc*14-18*(1-enter)-exit*18;
+      const lift=(1-enter)*48-arc*13+exit*5;
       // WebKit can flatten the live screen into a mirrored layer during a turn.
       // Test the plane normal against the perspective eye, including the lateral arc.
-      const yaw=(179*exit-32*(1-enter))*Math.PI/180;
+      const yaw=(turn-32*(1-enter))*Math.PI/180;
       const roll=(-16*(1-enter)+8*arc)*Math.PI/180;
       const pitch=(12*(1-enter)-10*arc)*Math.PI/180;
       const nx=Math.cos(roll)*Math.sin(yaw)*Math.cos(pitch)+Math.sin(roll)*Math.sin(pitch);
@@ -208,12 +221,13 @@ function setupJourney() {
       const nz=Math.cos(yaw)*Math.cos(pitch);
       const facing=nx*(phoneX-x*vw)+ny*(phoneY-lift*vh)+nz*(145-z)*vh;
       phone.classList.toggle('rear',facing<0);
-      phone.style.transform='translate3d(calc(-50% + '+x+'vw),calc(-50% + '+lift+'svh),'+z+'svh) rotateZ('+(-16*(1-enter)+8*arc)+'deg) rotateY('+(179*exit-32*(1-enter))+'deg) rotateX('+(12*(1-enter)-10*arc)+'deg)';
+      phone.style.transform='translate3d(calc(-50% + '+x+'vw),calc(-50% + '+lift+'svh),'+z+'svh) rotateZ('+(-16*(1-enter)+8*arc)+'deg) rotateY('+(turn-32*(1-enter))+'deg) rotateX('+(12*(1-enter)-10*arc)+'deg)';
       const textIn=still?1:ease(t,.068,.122), textOut=still?0:ease(t,.197,.26);
       story(financeStory,textIn*(1-textOut),9*(1-textIn)-7*textOut);
+      financeStory.querySelector('.word').style.transform='translate3d('+textOut*16+'vw,0,0) rotate('+textOut*6+'deg) scale('+(1-.16*textOut)+')';
     }
 
-    show(audio,still?1:(t>.267&&t<.613?1:0), still || (t>.307&&t<.546));
+    show(audio,still?1:(t>.248&&t<.613?swap:0), still || (t>.307&&t<.546));
     if (still || (t>.22&&t<.62)) {
       const hue=still?manual:ease(t,.387,.431)+ease(t,.456,.501);
       const color=Math.round(hue);
@@ -222,7 +236,8 @@ function setupJourney() {
         colors.forEach((b,i)=>b.setAttribute('aria-pressed',color===i));
         colorName.textContent=['White / Ice','Blue','Black / Obsidian'][color];
       }
-      window.soniqScene.render(hue,zoom,still?1:swap);
+      window.soniqScene.render(hue,zoom,still?1:swap,still?0:map(t,.248,.53));
+      soundStory.querySelector('linearGradient').setAttribute('gradientTransform','translate('+(-.8+1.6*ease(hue,0,2))+' 0)');
       const textIn=still?1:ease(t,.302,.35), textOut=still?0:ease(t,.519,.562);
       story(soundStory,textIn*(1-textOut),7*(1-textIn)-12*textOut);
     }
