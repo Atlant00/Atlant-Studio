@@ -31,10 +31,16 @@ def check(page):
     page.wait_for_function("document.querySelector('.stage').dataset.scene==='0'")
     assert page.evaluate('document.documentElement.scrollWidth===innerWidth')
     assert page.evaluate("""()=>{
-      const e=new WheelEvent('wheel',{deltaY:30,bubbles:true,cancelable:true});
-      return document.querySelector('.stage').dispatchEvent(e);
+      const e=new WheelEvent('wheel',{deltaY:4,bubbles:true,cancelable:true});
+      document.querySelector('.stage').dispatchEvent(e); return scrollY===0;
     }""")
-    pose(page, 1)
+    page.evaluate("""()=>{
+      for(let i=0;i<12;i++) document.querySelector('.stage').dispatchEvent(
+        new WheelEvent('wheel',{deltaY:80,bubbles:true,cancelable:true}));
+    }""")
+    page.wait_for_function("document.querySelector('.money .story').style.opacity==='1'")
+    assert page.evaluate("""Math.abs(scrollY*7.2/
+      (document.querySelector('.journey').offsetHeight-document.querySelector('.stage').offsetHeight)-1)<.02""")
     page.wait_for_function("document.querySelector('.stage').dataset.scene==='1'")
     pose(page, 2.1)
     page.wait_for_function("""document.querySelector('.audio').style.opacity==='1' &&
