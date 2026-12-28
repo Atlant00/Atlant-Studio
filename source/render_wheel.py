@@ -74,11 +74,13 @@ def encode(directory, name, variant, frames, hdr):
         vf = 'scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p'
         codec = ['-c:v','libx264','-preset','veryfast','-crf','21',
                  '-color_primaries','bt709','-colorspace','bt709','-color_trc','bt709']
-    # No B-frames and at most five dependent frames between random-access
-    # points. The very same clip supports forward and backward seeking.
+    # WebKit's H.264 decoder may show residual blocks after a mid-GOP seek.
+    # Make every SDR frame independent. Keep hardware-compatible Main 10
+    # for HDR with random access at least every 100 ms.
+    gop = '6' if hdr else '1'
     subprocess.run(['ffmpeg','-loglevel','error','-y','-framerate','60','-i',
                     str(directory/'%03d.jpg'),'-frames:v',str(frames),
-                    '-vf',vf,'-threads','2',*codec,'-g','6','-bf','0',
+                    '-vf',vf,'-threads','2',*codec,'-g',gop,'-bf','0',
                     '-movflags','+faststart','-an',str(target)],check=True)
     print(target.name,target.stat().st_size,flush=True)
 

@@ -37,7 +37,7 @@
     if(!video.canPlayType('video/mp4')) return;
     const hdr=high.matches && !rejectHDR && video.canPlayType('video/mp4; codecs="hvc1.2.4.L123.B0"');
     const format=phone.matches?'phone':'desktop';
-    const file='assets/'+name+'-'+format+(hdr?'-hdr':'')+'.mp4?v=8';
+    const file='assets/'+name+'-'+format+(hdr?'-hdr':'')+'.mp4?v=8.1';
     const controller=new AbortController();
     const item={video,controller,frame:0};
     cache.set(name,item);
