@@ -63,7 +63,7 @@ function setupJourney() {
   const end=path.at(-1)[0];
   const film=window.wheelFilm;
   const finance=window.mountFinance($('[data-finance]'));
-  let position, filtered, lastTime=0, financeActive;
+  let position, filtered, lastTime=0, lastY=0, financeActive;
   let hueOverride=null, hueStart=0, hueFrom=0, visibleHue=0;
   let navigating=false, navTimer;
 
@@ -217,8 +217,10 @@ function setupJourney() {
     if(resized) {
       const previousRange=range;
       range=Math.max(1,journey.offsetHeight-stage.offsetHeight);
-      if(!simple.matches && previousRange>1 && range!==previousRange && scrollY<previousRange) {
-        scrollTo({top:scrollY*range/previousRange,behavior:'instant'});
+      // Rotation can clamp scrollY to the shorter document before resize.
+      // Preserve the last position sampled in the original viewport.
+      if(!simple.matches && previousRange>1 && range!==previousRange && lastY<=previousRange) {
+        scrollTo({top:lastY*range/previousRange,behavior:'instant'});
       }
       portrait=matchMedia('(max-aspect-ratio:9/10)').matches;
       vw=stage.clientWidth/100;
@@ -234,18 +236,20 @@ function setupJourney() {
       footerDirty=false;
     }
     const y=Math.max(0,scrollY);
+    lastY=y;
     const target=simple.matches ? 0 : end*clamp(y/range);
     // Two low-pass stages give both acceleration and braking a soft edge.
     // Bound the first step after idle and never catch up in a single frame.
-    const elapsed=time-lastTime;
-    const dt=elapsed>90 ? 16 : Math.max(0,Math.min(34,elapsed));
+    const dt=lastTime ? Math.max(0,Math.min(50,time-lastTime)) : 16;
     lastTime=time;
-    if(position===undefined || simple.matches || y>range+vh*100 || navigating) {
+    if(position===undefined || simple.matches || y>=range || navigating) {
       position=filtered=target;
     } else {
-      const gain=1-Math.exp(-dt/86);
+      const gain=1-Math.exp(-dt/60);
       filtered+=(target-filtered)*gain;
-      const limit=dt*.002;
+      // Keep short wheel steps soft, but let a long swipe catch up
+      // without replaying several seconds of scenes after release.
+      const limit=dt*(.003+.007*Math.max(0,Math.abs(target-position)-.4));
       position+=Math.max(-limit,Math.min(limit,(filtered-position)*gain));
       if(Math.abs(target-position)<.0002 && Math.abs(target-filtered)<.0002)
         position=filtered=target;
@@ -261,14 +265,22 @@ function setupJourney() {
       const zoom=.044*garage+.038*tread;
       tire.style.transform=zoom ? 'scale('+(1+zoom)+')' : '';
     }
-    // Finish in the same darkness as the studio section. Native scroll can
-    // overtake the camera on a fling, so also fade at the sticky boundary.
-    const fade=Math.max(ease(pose,.815,.844),ease(target,end-.21,end));
-    stage.style.opacity=fade?1-fade:'';
+    // Follow the damped camera for small steps. On a fling, shrink
+    // the allowed lag to zero at both edges of the sticky overlap.
+    const overlap=.6;
+    const scroll=map(target,end-overlap,end);
+    const lag=scroll*(1-scroll);
+    const lens=map(position,end-overlap,end);
+    const progress=Math.max(scroll-lag,Math.min(scroll+lag,lens));
+    const intro=simple.matches ? 1 : ease(progress,0,1);
+    stage.style.opacity=!simple.matches && intro ? 1-intro : '';
     const shot=pose<.09?0:pose<.292?1:pose<.57?2:pose<.725?3:4;
     if(stage.dataset.scene!==String(shot)) stage.dataset.scene=shot;
     render(pose,time);
-    if(window.finale.render(y,time) || !settled) schedule();
+    if(window.finale.render(y,time,intro) || !settled) schedule();
+    // Only reset after an idle frame. A slow device can take more
+    // than 90 ms between consecutive frames during active scrolling.
+    if(!frame) lastTime=0;
   }
   function schedule(){
     if(!frame && !document.hidden) frame=requestAnimationFrame(tick);
@@ -277,8 +289,16 @@ function setupJourney() {
   new ResizeObserver(resize).observe(journey);
   new ResizeObserver(resize).observe(stage);
   new ResizeObserver(()=>{footerDirty=true;schedule()}).observe(document.body);
-  addEventListener('scroll',schedule,{passive:true});
-  addEventListener('resize',()=>{footerDirty=true;schedule()},{passive:true});
+  addEventListener('scroll',()=>{
+    // Keep the fallback timer alive for the entire native smooth scroll.
+    // A long menu jump can outlast its initial timeout on a busy device.
+    if(navigating) {
+      clearTimeout(navTimer);
+      navTimer=setTimeout(endNavigation,500);
+    }
+    schedule();
+  },{passive:true});
+  addEventListener('resize',resize,{passive:true});
   addEventListener('pageshow',resize);
   document.addEventListener('visibilitychange',()=>{
     lastTime=0;

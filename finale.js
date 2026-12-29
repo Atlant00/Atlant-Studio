@@ -19,10 +19,9 @@
     return t * t * (3 - 2 * t);
   };
 
-  let studioY, lightY, startY, endY, vh, lastIntro, lastLight, energy, previous=0, lastArrival;
+  let lightY, startY, endY, vh, lastIntro, lastLight, energy, previous=0, lastArrival;
   function resize() {
     vh = window.innerHeight;
-    studioY = studio.getBoundingClientRect().top + window.scrollY;
     lightY = footer.getBoundingClientRect().top + window.scrollY;
     const glass = lamp.getBoundingClientRect();
     const filamentY = glass.top + window.scrollY + glass.height * 688 / 960;
@@ -38,8 +37,7 @@
     el.style.transform = t === 1 ? 'none' : 'translateY(' + ((1 - t) * distance).toFixed(2) + 'px)';
   }
 
-  function render(scrollY, time=performance.now()) {
-    const intro = reduced.matches ? 1 : smooth(scrollY, studioY - vh, studioY - vh * .45);
+  function render(scrollY, time, intro) {
     if (intro !== lastIntro) {
       lastIntro = intro;
       rise(caption, smooth(intro, 0, .62), 14);
@@ -94,8 +92,6 @@
   }
 
   window.finale = { resize, render };
-  resize();
-  render(window.scrollY);
 })();
 
 (() => {

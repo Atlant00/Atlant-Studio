@@ -26,8 +26,8 @@
     <link rel="icon" href="icon.png" />
     <link rel="stylesheet" href="style.css?v=8.0.0" />
     <link rel="stylesheet" href="journey.css?v=11.0" />
-    <link rel="stylesheet" href="tire.css?v=11.0" />
-    <link rel="stylesheet" href="finale.css?v=9.0" />
+    <link rel="stylesheet" href="tire.css?v=11.1" />
+    <link rel="stylesheet" href="finale.css?v=11.1" />
     <link rel="stylesheet" href="finance.css?v=8.0.0">
     <link rel="preload" href="manrope-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -36,19 +36,19 @@
     <script defer src="tire.js?v=11.0"></script>
     <script defer src="underwater.js?v=10.0"></script>
     <script defer src="soniq.js?v=11.0"></script>
-    <script defer src="finale.js?v=8.0.0"></script>
+    <script defer src="finale.js?v=11.1"></script>
     <script defer src="crystal.js?v=8.0.0" fetchpriority="high"></script>
-    <script defer src="wheel-film.js?v=11.0"></script>
-    <script defer src="app.js?v=11.0"></script>
+    <script defer src="wheel-film.js?v=11.1"></script>
+    <script defer src="app.js?v=11.1"></script>
   </head>
   <body id="top" class="home">
     <noscript><style>
       .menu,.slides,.controls,.swatches,.details,.rail,[data-configure],.lead .pill,.handset{display:none!important}
       .journey,.stage,.stage .world{height:auto;position:relative;visibility:visible;opacity:1}
-      .journey + #studio{margin-top:0}
+      #studio{--overlap:0px}
       .world{min-height:100vh}
       .money{background:url(assets/finance-hd.webp) 24% center / auto 60% no-repeat}
-      .tire{background:#121316 url(assets/wheel-desktop.webp) center / cover}
+      .tire{background:#121316 url(assets/wheel-desktop.webp?v=11) center / cover}
       @media(max-aspect-ratio:9/10){.money{background-position:50% 10%;background-size:auto 50%}}
     </style></noscript>
     <main>
@@ -250,7 +250,10 @@
           </article>
           <article class="exhibit wheel-demo">
             <h3>APEX Drive</h3>
-            <div class="turntable"><canvas aria-hidden="true"></canvas></div>
+            <div class="turntable">
+              <img src="assets/wheel-desktop.webp?v=11" alt="" loading="lazy" decoding="async">
+              <canvas aria-hidden="true"></canvas>
+            </div>
             <div class="rotation"><label for="spin">Вращение колеса</label><input id="spin" type="range" min="0" max="360" value="0" aria-label="Вращение колеса в градусах"></div>
           </article>
           <article class="exhibit tasks">

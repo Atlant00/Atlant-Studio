@@ -24,6 +24,31 @@ def check_shot(page, position, shot, frame):
     }""", arg=[shot, frame])
 
 
+def check_studio_link(page):
+    # A direct jump should skip all three video downloads. On the way
+    # back, exercise the still-image path with the codec unavailable.
+    clips = []
+    page.on('request', lambda request: clips.append(request.url)
+            if '.mp4' in request.url else None)
+    page.route('**/*.mp4*', lambda route: route.abort())
+    page.goto(URL, wait_until='load')
+    if page.locator('.menu').is_visible():
+        page.locator('.menu').click()
+    page.locator('#links [data-go="studio"]').click()
+    page.wait_for_function("""()=>{
+      const top=document.querySelector('#studio').getBoundingClientRect().top;
+      return Math.abs(top)<2 && document.querySelector('.studio-intro h2').style.opacity==='1';
+    }""")
+    assert not clips, clips
+    pose(page, 7.7)
+    page.wait_for_function("""()=>{
+      const wheel=Number(document.querySelector('.stage').style.opacity);
+      const tread=getComputedStyle(document.querySelector('.tread-still'));
+      return wheel>.46 && wheel<.54 && tread.backgroundRepeat==='no-repeat' &&
+             document.querySelector('.studio-intro h2').style.opacity>.45;
+    }""")
+
+
 def check(page):
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
@@ -97,12 +122,20 @@ def check(page):
     check_shot(page, 6.5, 'roll', 16)
     check_shot(page, 7.22, 'roll', 43)
     check_shot(page, 7.4, 'roll', 52)
-    pose(page, 8.0)
-    page.wait_for_function("document.querySelector('.stage').style.opacity==='0'")
-    pose(page, 8.66)
-    page.wait_for_function("document.querySelector('.studio-intro h2').style.opacity>0")
-    pose(page, 7.65)
-    page.wait_for_function("Number(document.querySelector('.stage').style.opacity) > .3")
+    # Both layers must be visible mid-dissolve, including on the way
+    # back. Opacity alone cannot catch a heading still below the fold.
+    for position in (7.7, 8, 8.1, 7.7):
+        pose(page, position)
+        page.wait_for_function("""midpoint=>{
+          const stage=document.querySelector('.stage');
+          const heading=document.querySelector('.studio-intro h2');
+          const box=heading.getBoundingClientRect();
+          const wheel=Number(getComputedStyle(stage).opacity);
+          const title=Number(getComputedStyle(heading).opacity);
+          if(box.top<0 || box.bottom>innerHeight) return false;
+          return midpoint ? wheel>.46 && wheel<.54 && title>.45 && title<.75
+                          : wheel===0 && title===1 && !stage.querySelector('video.playing');
+        }""", arg=position == 7.7)
     check_shot(page, 6.5, 'roll', 16)
     check_shot(page, 5.52, 'detail', 32)
 
@@ -129,6 +162,12 @@ def check(page):
     page.wait_for_function("""!document.querySelector('.wheel-film video') &&
       getComputedStyle(document.querySelector('.static-word')).opacity==='1' &&
       document.querySelector('.idea-lit').style.opacity==='1'""")
+    assert page.evaluate("""()=>{
+      const studio=document.querySelector('#studio');
+      return studio.getBoundingClientRect().top >=
+             document.querySelector('.journey').getBoundingClientRect().bottom - 1 &&
+             document.querySelector('.studio-intro h2').style.opacity==='1';
+    }""")
     assert not errors, errors
 
 
@@ -136,8 +175,10 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         for engine, width, height in [('chromium', 1280, 780), ('webkit', 390, 844)]:
             browser = getattr(pw, engine).launch()
-            page = browser.new_page(viewport=dict(width=width, height=height),
-                                    is_mobile=width<500, has_touch=width<500)
-            check(page)
+            for test in (check_studio_link, check):
+                page = browser.new_page(viewport=dict(width=width, height=height),
+                                        is_mobile=width<500, has_touch=width<500)
+                test(page)
+                page.close()
             print(engine, 'passed')
             browser.close()

@@ -23,8 +23,8 @@
 .wheel-live.on {opacity:1;transition-duration:.32s}
 .wheel-fallback .wheel-live {opacity:0}
 .wheel-still {background-image:url(assets/wheel-desktop.webp?v=11)}
-.tread-track {display:grid;place-items:center;opacity:0}
-.tread-still {position:absolute;inset:-1% 0 -95%;background:center top / auto 51.05% repeat-y}
+.tread-track {display:grid;place-items:center;opacity:0;transform-origin:50% 93%}
+.tread-still {position:absolute;inset:0;background:center / cover no-repeat}
 .horizon-still {background-image:url(assets/horizon-desktop.webp?v=9);opacity:0}
 .tread-still {background-image:url(assets/tread-desktop.webp?v=11)}
 .wheel-film video {opacity:0}
@@ -50,12 +50,18 @@
 }
 @media (max-aspect-ratio:7/6) {
   .wheel-still {background-image:url(assets/wheel-phone.webp?v=11)}
-  .tread-still {background-image:url(assets/tread-phone.webp?v=11);background-size:100% auto}
+  .tread-still {background-image:url(assets/tread-phone.webp?v=11)}
   .horizon-still {background-image:url(assets/horizon-phone.webp?v=9)}
   .wheel-live,.wheel-film>* {object-position:50% 45%;background-position:50% 45%}
-  .tread-still {background-position:50% 0}
+  .tread-still {background-position:50% 45%}
+}
+/* Defer fallback photos until the first scroll scene, several screens
+   before the wheel. The static layout only needs the full wheel. */
+@media (prefers-reduced-motion:no-preference) {
+  .stage:is(:not([data-scene]),[data-scene="0"]) .wheel-film {display:none}
 }
 .static-word {position:absolute;left:0;right:0}
 @media (prefers-reduced-motion:reduce) {
+  .tread-track,.horizon-still {display:none}
   .static-word {align-self:end;margin-bottom:8svh;font-size:min(13vw,14svh);opacity:1}
 }

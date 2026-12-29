@@ -87,12 +87,17 @@
   }
 
   function select(item, progress=0) {
-    if(active!==item) {
+    const changed=active!==item;
+    if(changed) {
       active?.video.classList.remove('playing');
       active=item;
     }
     if(!item || item.failed) return;
-    item.frame=Math.round(progress*lengths[item.video.dataset.shot]);
+    const frame=Math.round(progress*lengths[item.video.dataset.shot]);
+    // Decoder events handle pending requests. Repeated samples of the
+    // same frame need no further media queries or class mutations.
+    if(!changed && frame===item.frame) return;
+    item.frame=frame;
     update(item);
   }
   function dispose({video,url,controller,timer}){
@@ -142,14 +147,16 @@
     // When the decoder is still preparing its opening macro shot,
     // start on the tread instead of briefly flashing the full wheel.
     const blend=1-map(reveal,.04,.32)+map(detail,.32,.78);
-    const travel=map(roll,.24,.84);
-    const dive=map(roll,.37,.99);
+    // Zoom toward the lower tread so the word travels up without
+    // exposing the seam of a repeated photograph.
+    const dive=map(roll,.32,.99);
+    const zoom=1.5*dive*dive*(3-2*dive);
     full.style.transform='scale('+(1+3*(1-reveal)**2+blend*.75)+')';
     track.style.opacity=blend;
-    track.style.transform='scale('+(1+(1-blend)*.27+dive*1.35)+') translateY('+(-travel*70)+'%)';
-    word.style.opacity=map(roll,0,.12)*(1-map(roll,.34,.58));
+    track.style.transform='scale('+(1+(1-blend)*.27+zoom)+')';
+    word.style.opacity=map(roll,0,.12)*(1-map(roll,.34,.53));
     word.style.backgroundPosition=(100-100*map(roll,.06,.47))+'% center';
-    horizon.style.opacity=map(roll,.63,.94);
+    horizon.style.opacity=map(roll,.77,.97);
   }
   function reset(){
     lighting(false);
