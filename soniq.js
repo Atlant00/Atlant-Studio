@@ -39,6 +39,73 @@
     return canvas;
   }
   const sprites=[0,1,2].map(sprite);
+  // Beyond the photo's resolution the weave is drawn at display resolution.
+  // Two perpendicular sets of twisted strands alternate over and under.
+  function acousticMesh(){
+    const tile=document.createElement('canvas');
+    const pitch=48;
+    tile.width=tile.height=8*pitch;
+    const c=tile.getContext('2d');
+    const cloth=c.createImageData(tile.width,tile.height);
+    for(let y=0;y<tile.height;y++) for(let x=0;x<tile.width;x++){
+      const u=x/pitch+.019*Math.sin(y*tau/(4*pitch));
+      const v=y/pitch+.018*Math.sin(x*tau/(2*pitch));
+      const i=Math.round(u),j=Math.round(v);
+      const a=u-i,b=v-j;
+      const over=(i+j)%2;
+      const strand=(s,t,k)=>{
+        const across=s*3.35+.034*Math.sin(t*5+k);
+        if(Math.abs(across)>=1) return 0;
+        const arc=Math.sqrt(1-across*across);
+        const twist=across*29+t*17+k;
+        const fiber=.82+.13*Math.cos(twist)+.05*Math.sin(twist*2.7);
+        const shine=Math.pow(Math.max(0,arc*.89-across*.46),8);
+        return (8+arc*16+shine*21)*fiber;
+      };
+      const warp=strand(a,b,i),weft=strand(b,a,j);
+      const top=over?warp:weft,under=over?weft:warp;
+      const h=over?b:a;
+      const l=top?top*(.82+.18*Math.cos(h*Math.PI)):under*(.24+.48*Math.abs(h));
+      const q=4*(y*tile.width+x);
+      const value=3+l*(.73+.43*Math.random());
+      cloth.data.set([value*.88,value*.95,value+2,255],q);
+    }
+    c.putImageData(cloth,0,0);
+    const canvas=document.createElement('canvas');
+    canvas.className='acoustic-mesh';
+    canvas.setAttribute('aria-hidden','true');
+    box.after(canvas);
+    const ctx=canvas.getContext('2d');
+    const pattern=ctx.createPattern(tile,'repeat');
+    return (w,h,progress)=>{
+      canvas.style.opacity=ease(progress,.66,.91);
+      if(progress<=.66) return;
+      const density=Math.min(devicePixelRatio,2,Math.sqrt(1700000/(w*h)));
+      const width=Math.round(w*density),height=Math.round(h*density);
+      if(canvas.width!==width || canvas.height!==height){
+        canvas.width=width;canvas.height=height;
+      }
+      const unit=Math.min(width,height)/pitch*(.032*Math.exp(3.55*(progress-.66)));
+      ctx.setTransform(unit,0,0,unit,width*.5,height*.5);
+      ctx.rotate(-.53);
+      ctx.scale(1,.79);
+      ctx.fillStyle=pattern;
+      const span=(width+height)/unit;
+      ctx.fillRect(-span,-span,2*span,2*span);
+      ctx.resetTransform();
+      const r=Math.min(width,height);
+      const light=ctx.createRadialGradient(width*.44,height*.41,0,width*.5,height*.5,r*.88);
+      light.addColorStop(0,'#00000000');
+      light.addColorStop(1,'#000107ed');
+      ctx.fillStyle=light;
+      ctx.fillRect(0,0,width,height);
+    };
+  }
+  let macro;
+  // Prepare the small weave tile off the scrolling path where supported.
+  if(!reduced.matches) window.requestIdleCallback?.(()=>{
+    if(!macro) macro=acousticMesh();
+  });
   function atmosphere(root,plates,mini) {
     const layers=[];
     let w,h,frame=0,last=0,time=0,visible=false;
@@ -162,8 +229,10 @@
     function dive(zoom){
       // Aim at the acoustic mesh inside the rear cushion. Exponential lens
       // travel keeps the rate of apparent growth even across screen sizes.
-      const centre=ease(zoom,0,.79);
-      const scale=Math.exp(zoom*Math.log(Math.min(7,Math.max(4.5,w/(320*ratio)))));
+      const centre=ease(zoom,0,.64);
+      const scale=Math.exp(Math.min(.88,zoom)*Math.log(Math.min(16,Math.max(12,w/(115*ratio)))));
+      if(zoom>.36 && !macro) macro=acousticMesh();
+      if(macro) macro(w,h,zoom);
       root.style.transformOrigin=earX+'px '+earY+'px';
       root.style.transform=zoom?'translate3d('+((w/2-earX)*centre)+'px,'+
         ((h/2-earY)*centre)+'px,0) scale('+scale+')':'';
@@ -209,7 +278,7 @@
     resize:main.resize,
     pause:()=>main.show(false),
     render(hue,zoom){
-      if(!reduced.matches) main.show(true);
+      if(!reduced.matches) main.show(zoom<.91);
       main.update(hue);
       box.parentElement.style.color=hue>.7?'white':'#0a111c';
       main.dive(zoom);

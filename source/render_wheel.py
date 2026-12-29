@@ -34,6 +34,7 @@ def bake(page, directory, variant, width, height):
         page.evaluate('()=>{wheelScene.prepare();wheelScene.resize()}')
     assert result.value.ok
     page.wait_for_timeout(450)
+    previous=None
     for name, start, end, frames in [('roll',.825,1,81), ('reveal',0,.37,61), ('detail',.37,.825,79)]:
         print(variant,name,flush=True)
         for i in range(frames):
@@ -42,45 +43,28 @@ def bake(page, directory, variant, width, height):
                 u+=.09*math.sin(math.pi*u)
             t=start+(end-start)*u
             # The neighbouring shots have one identical end pose.
-            encoded=page.evaluate(SHOT,[t,width,height])
+            # Re-reading an unchanged WebGL canvas after compositing can
+            # produce a black frame. Reuse the identical boundary sample.
+            encoded=previous if name=='detail' and i==0 else page.evaluate(SHOT,[t,width,height])
+            previous=encoded
             frame=directory/f'{i:03}.jpg'
             frame.write_bytes(base64.b64decode(encoded))
         poster={'roll':'horizon','reveal':'wheel','detail':'tread'}[name]
         subprocess.run(['convert',str(frame),'-quality','95',str(OUT/f'{poster}-{variant}.webp')],check=True)
-        for hdr in [False, True]:
-            encode(directory,name,variant,frames,hdr)
+        encode(directory,name,variant,frames)
 
 
-def encode(directory, name, variant, frames, hdr):
-    # The model maps specular values above 0.69 onto a smooth shoulder.
-    # Undo that curve in 16-bit RGB, then expose diffuse white at 203 nits.
-    suffix = '-hdr' if hdr else ''
-    target = OUT / f'{name}-{variant}{suffix}.mp4'
-    if hdr:
-        x = '(val/maxval)'
-        e = f'max(0,{x}-0.69)'
-        linear = f'maxval*min(1,0.203*pow(min(0.69,{x})+{e}/max(0.19,1-3.1*{e}),2.2))'
-        lut = ':'.join(f"{ch}='{linear}'" for ch in 'rgb')
-        vf = ('scale=in_range=full:out_range=full,format=gbrp16le,lutrgb='+lut+
-              ',zscale=rangein=full:matrixin=gbr:primariesin=709:transferin=linear:'
-              'matrix=2020_ncl:transfer=smpte2084:primaries=2020:npl=1000:range=limited,'
-              'format=yuv420p10le')
-        codec = ['-c:v','libx265','-preset','ultrafast','-crf','21','-tag:v','hvc1',
-                 '-color_primaries','bt2020','-colorspace','bt2020nc','-color_trc','smpte2084',
-                 '-x265-params','pools=none:frame-threads=2:log-level=error:hdr10=1:repeat-headers=1:'
-                 'master-display=G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1):'
-                 'max-cll=1000,400']
-    else:
-        vf = 'scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p'
-        codec = ['-c:v','libx264','-preset','veryfast','-crf','21',
-                 '-color_primaries','bt709','-colorspace','bt709','-color_trc','bt709']
-    # WebKit's H.264 decoder may show residual blocks after a mid-GOP seek.
-    # Make every SDR frame independent. Keep hardware-compatible Main 10
-    # for HDR with random access at least every 100 ms.
-    gop = '6' if hdr else '1'
+def encode(directory, name, variant, frames):
+    target = OUT / f'{name}-{variant}.mp4'
+    # Convert full-range JPEG to tagged SDR. Independent frames keep
+    # WebKit seeks clean even when the camera reverses direction.
+    vf = 'scale=in_range=full:in_color_matrix=bt601:out_range=tv:out_color_matrix=bt709,format=yuv420p'
+    codec = ['-c:v','libx264','-preset','veryfast','-crf','21',
+             '-color_primaries','bt709','-colorspace','bt709','-color_trc','bt709']
     subprocess.run(['ffmpeg','-loglevel','error','-y','-framerate','60','-i',
                     str(directory/'%03d.jpg'),'-frames:v',str(frames),
-                    '-vf',vf,'-threads','2',*codec,'-g',gop,'-bf','0',
+                    '-vf',vf,'-threads','2',*codec,'-g','1','-bf','0',
+                    '-bsf:v','h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1',
                     '-movflags','+faststart','-an',str(target)],check=True)
     print(target.name,target.stat().st_size,flush=True)
 

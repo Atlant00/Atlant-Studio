@@ -77,11 +77,14 @@ def check(page):
       return matrix.a>3 && Math.abs(x-box.clientWidth/2)<1 && Math.abs(y-box.clientHeight/2)<1 &&
         document.querySelector('.tire').style.visibility==='hidden';
     }""")
+    page.wait_for_function("document.querySelector('.acoustic-mesh')?.style.opacity > .88")
     check_shot(page, 3.86, 'reveal', 6)
-    pose(page, 3.16)
+    pose(page, 3.09)
     page.wait_for_function("""getComputedStyle(document.querySelector('.audio .soundscape')).transform==='none' &&
       getComputedStyle(document.querySelector('.audio .obsidian')).backgroundColor==='rgb(0, 0, 0)'""")
     check_shot(page, 4.34, 'reveal', 39)
+    check_shot(page, 4.88, 'reveal', 60)
+    assert not page.evaluate("""performance.getEntriesByType('resource').some(r=>r.name.includes('-hdr.mp4'))""")
     # The expensive live lighting pass must not start mid-scroll.
     page.evaluate("""()=>{
       window.lightStarts=0;

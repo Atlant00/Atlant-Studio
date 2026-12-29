@@ -148,7 +148,7 @@ function setupJourney() {
     const enter = still?1:ease(t,.014,.134);
     const exit = still?0:ease(t,.196,.329);
     const swap = still?0:ease(t,.248,.322);
-    const zoom = still?0:ease(t,.511,.582);
+    const zoom = still?0:ease(t,.501,.582);
     const rubber = still?0:ease(t,.566,.582);
     if(!navigating && !still && t>.095 && t<.69) film.prepare('reveal');
     if(!navigating && !still && t>.34 && t<.78) film.prepare('detail');

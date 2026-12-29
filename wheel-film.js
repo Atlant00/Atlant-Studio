@@ -8,12 +8,11 @@
   const horizon=box.querySelector('.horizon-still');
   const phone=matchMedia('(max-aspect-ratio:7/6)');
   const reduced=matchMedia('(prefers-reduced-motion:reduce)');
-  const high=matchMedia('(dynamic-range:high)');
   const cache=new Map();
   const lengths={reveal:60, detail:78, roll:80};
   const clamp=x=>Math.max(0,Math.min(1,x));
   const map=(v,a,b)=>clamp((v-a)/(b-a));
-  let active, parked=false, lampTimer, rejectHDR=false;
+  let active, parked=false, lampTimer;
   let lastPose=0, skip=false;
 
   function update(item) {
@@ -35,9 +34,8 @@
     if(cache.has(name)) return cache.get(name);
     const video=document.createElement('video');
     if(!video.canPlayType('video/mp4')) return;
-    const hdr=high.matches && !rejectHDR && video.canPlayType('video/mp4; codecs="hvc1.2.4.L123.B0"');
     const format=phone.matches?'phone':'desktop';
-    const file='assets/'+name+'-'+format+(hdr?'-hdr':'')+'.mp4?v='+(name==='roll'?'9':'8.1');
+    const file='assets/'+name+'-'+format+'.mp4?v=11';
     const controller=new AbortController();
     const item={video,controller,frame:0};
     cache.set(name,item);
@@ -54,18 +52,12 @@
       const visible=item===active;
       if(visible) select(null);
       dispose(item);
-      if(hdr) {
-        rejectHDR=true;
-        cache.delete(name);
-        prepare(name);
-        if(visible) render(lastPose,false,skip);
-      }
     }
     function retry(){
       clearTimeout(item.timer);
       // Some WebKit versions reject a blob-backed video before metadata
       // is available. Retry once using native HTTP media loading.
-      if(item.url && !item.direct && !hdr) {
+      if(item.url && !item.direct) {
         item.direct=true;
         video.src=file;
         video.load();
@@ -116,12 +108,19 @@
     if(enabled===parked) return;
     parked=enabled;
     clearTimeout(lampTimer);
-    if(enabled) lampTimer=setTimeout(()=>window.wheelLights?.show(),100);
+    // On touchscreens keep the same SDR decoder at rest. Only a pointer
+    // can steer the live light, so avoid a video-to-canvas handoff there.
+    if(enabled && matchMedia('(hover:hover) and (pointer:fine)').matches) lampTimer=setTimeout(()=>window.wheelLights?.show(),100);
     else window.wheelLights?.hide();
   }
   function render(t,still,navigating) {
     lastPose=t;
     skip=navigating;
+    // Hold the decoded SDR frame through the rest, including reverse scroll.
+    if(!still && t===.655 && active?.video.classList.contains('playing') && active.video.dataset.shot!=='roll'){
+      select(active,active.video.dataset.shot==='reveal'?1:0);
+      return;
+    }
     if(still || t<=.566 || t===.655) {
       select(null);
       full.style.transform='none';
@@ -157,9 +156,8 @@
     select(null);
     for(const item of cache.values()) dispose(item);
     cache.clear();
-    rejectHDR=false;
     render(lastPose,reduced.matches,skip);
   }
-  for(const query of [phone,high,reduced]) query.addEventListener('change',reset);
+  for(const query of [phone,reduced]) query.addEventListener('change',reset);
   window.wheelFilm={prepare,render,lighting};
 })();

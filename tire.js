@@ -340,18 +340,26 @@
       vec3 c=texture(workshop,.5+st).rgb*vec3(.82,.90,1.);
       if(ray.y<-.001) {
         vec2 ground=camera.xz+(-1.-camera.y)/ray.y*ray.xz;
-        // Contact patch, soft occlusion and two elongated shadows cast
-        // by the left and rear light strips. All distances are in wheel radii.
-        vec2 patchDistance=max(abs(ground)-vec2(.26,.061),0.);
-        float contact=exp(-dot(patchDistance,patchDistance)*58.);
-        vec2 b=ground*vec2(.93,1.1);
+        // A strip light projects each horizontal section of the tyre onto
+        // the concrete. Its apparent width grows with the casting height.
+        float blocked=0.;
+        for(int i=0;i<16;++i){
+          float y=(float(i)+.5)/8.;
+          vec2 offset=abs(ground+lamp*y)-vec2(.332,sqrt(y*(2.-y)));
+          float penumbra=.055+.32*y;
+          float d=length(max(offset,0.))+min(max(offset.x,offset.y),0.);
+          blocked=max(blocked,1.-smoothstep(-penumbra,penumbra,d));
+        }
+        vec2 patchDistance=max(abs(ground)-vec2(.23,.042),0.);
+        float contact=exp(-dot(patchDistance,patchDistance)*93.);
+        vec2 b=ground*vec2(1.47,1.14);
         float occlusion=exp(-dot(b,b));
         float grit=texture(grain,ground*1.7).r;
-        float spread=.001+.023*smoothstep(.04,1.9,length(ground));
+        float spread=.001+.048*smoothstep(.04,1.55,length(ground));
         float sun=visibility(vec3(ground.x,-1.,ground.y),spread,.0004);
-        float bounce=exp(-dot(ground+lamp,ground+lamp)*.68);
-        c*=(.95+.10*grit)*(1.-.99*contact)*(1.-.77*occlusion);
-        c*=mix(.32,1.,sun)*(1.-.28*bounce);
+        float shadow=mix(blocked,1.-sun,.23*exp(-dot(ground,ground)*1.6));
+        c*=(.95+.10*grit)*(1.-.94*contact)*(1.-.60*occlusion);
+        c*=1.-.55*shadow;
       }
       return c*(1.-.32*dot(q,q));
     }
@@ -885,7 +893,7 @@
       if(!shown || document.hidden) return;
       resize();
       const p=Math.min(1,(now-start)/1650);
-      const target=p<1 ? -.78+1.23*ease(0,1,p) : aim;
+      const target=p<1 ? -.27*Math.sin(Math.PI*p) : aim;
       keyShift+=(target-keyShift)*.32;
       dirty=true;
       render(.37,now);
@@ -915,8 +923,8 @@
       shown=true;
       panel.dataset.lit='true';
       start=performance.now();
-      keyShift=-.78;
-      aim=.45;
+      keyShift=0;
+      aim=0;
       frame=requestAnimationFrame(relight);
     }
     window.wheelLights={show,hide};
