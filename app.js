@@ -53,11 +53,13 @@ function setupJourney() {
   let resized=true, footerDirty=true, previousT=-1, manual=0;
   // The phone and headphones already ease each transform. Giving them a
   // second ease here would leave a dead zone followed by a burst of motion.
-  // Optional slopes join the colour sweep to the first wheel frame.
+  // Position, film time and slope. Short shoulders ease into and out
+  // of the parked wheel without slowing the rest of the camera path.
   const path=[
     [0,0,.171],[2.25,.385,.171],[2.65,.443,.132],
     [3.22,.513,.1035],[3.78,.566,.1035],
-    [4.64,.655],[5.12,.655],[6.08,.746,.079],
+    [4.54,.64465,.1035],[4.70,.655,0],[5.06,.655,0],
+    [5.22,.66448,.0948],[5.82,.72135,.0948],[6.08,.746,.079],
     [6.32,.760,.039],[6.77,.776,.042],[8,.846,.045]
   ];
   const end=path.at(-1)[0];
@@ -67,13 +69,55 @@ function setupJourney() {
   let hueOverride=null, hueStart=0, hueFrom=0, visibleHue=0;
   let navigating=false, navTimer;
 
+  // The tour uses the existing camera and video readers. No second
+  // animation loop, synthetic wheel events or interception of native input.
+  const tour=$('.tour-controls'), toggle=tour.querySelector('button');
+  const ring=tour.querySelector('.tour-progress');
+  let playing=false, playhead=0, tourTime=0;
+  function setPlaying(value){
+    playing=value;
+    tourTime=0;
+    tour.classList.toggle('paused',!value);
+    toggle.setAttribute('aria-label',value?'Пауза':'Продолжить показ');
+    schedule();
+  }
+  function stopTour(){
+    if(tour.hidden) return;
+    playing=false;
+    tour.hidden=true;
+    stage.classList.remove('touring');
+  }
+  $('.tour-start').onclick=()=>{
+    if(simple.matches) return;
+    endNavigation();
+    playhead=clamp(scrollY/range)*end;
+    tour.hidden=false;
+    stage.classList.add('touring');
+    setPlaying(true);
+    toggle.focus({preventScroll:true});
+  };
+  toggle.onclick=()=>setPlaying(!playing);
+  // Pause/resume clicks and their keyboard equivalents belong to the
+  // player. Direct interaction with the page hands control straight back.
+  addEventListener('pointerdown',event=>{
+    if(!tour.contains(event.target)) stopTour();
+  },{passive:true,capture:true});
+  addEventListener('wheel',stopTour,{passive:true});
+  addEventListener('keydown',event=>{
+    if(event.target===toggle && (event.key===' ' || event.key==='Enter')) return;
+    if(!event.repeat) stopTour();
+  });
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden && playing) setPlaying(false);
+  });
+  simple.addEventListener('change',stopTour);
+
   function camera(x) {
     for(let i=1;i<path.length;i++){
       const [to,b,outgoing]=path[i];
       if(x>to) continue;
       const [from,a,incoming]=path[i-1];
       const u=map(x,from,to);
-      if(outgoing===undefined || incoming===undefined) return a+(b-a)*u;
       // Cubic Hermite interpolation with matching speed at each join.
       const tangent=(1-u)*incoming-u*outgoing;
       return a+(b-a)*u*u*(3-2*u)+(to-from)*u*(1-u)*tangent;
@@ -88,6 +132,7 @@ function setupJourney() {
     schedule();
   }
   document.querySelectorAll('[data-go]').forEach(button=>button.onclick=()=>{
+    stopTour();
     const id=button.dataset.go;
     const section=document.getElementById(id);
     const behavior=simple.matches ? 'instant' : 'smooth';
@@ -235,14 +280,29 @@ function setupJourney() {
       window.finale.resize();
       footerDirty=false;
     }
+    if(playing) {
+      // Bound stalls without skipping whole shots and keep subpixel
+      // camera precision even when the browser rounds scroll positions.
+      const dt=tourTime ? Math.max(0,Math.min(time-tourTime,80)) : 0;
+      tourTime=time;
+      playhead=Math.min(end,playhead+dt/2200);
+      scrollTo({top:playhead*range/end,behavior:'instant'});
+      ring.style.strokeDashoffset=1-playhead/end;
+      if(playhead===end) {
+        stopTour();
+        const studio=$('#studio');
+        studio.tabIndex=-1;
+        studio.focus({preventScroll:true});
+      } else schedule();
+    }
     const y=Math.max(0,scrollY);
     lastY=y;
-    const target=simple.matches ? 0 : end*clamp(y/range);
+    const target=simple.matches ? 0 : playing ? playhead : end*clamp(y/range);
     // Two low-pass stages give both acceleration and braking a soft edge.
     // Bound the first step after idle and never catch up in a single frame.
     const dt=lastTime ? Math.max(0,Math.min(50,time-lastTime)) : 16;
     lastTime=time;
-    if(position===undefined || simple.matches || y>=range || navigating) {
+    if(position===undefined || simple.matches || y>=range || navigating || playing) {
       position=filtered=target;
     } else {
       const gain=1-Math.exp(-dt/60);
@@ -258,9 +318,9 @@ function setupJourney() {
     // A small lens move keeps the framing continuous during the two
     // readable stills. Only run the live light pass once scrolling settles.
     const settled=position===target && filtered===target;
-    film.lighting(settled && pose===.655 && !navigating && !simple.matches);
+    film.lighting(!playing && settled && pose===.655 && !navigating && !simple.matches);
     if(pose>.56 || tire.style.transform) {
-      const garage=ease(position,3.86,4.58)*(1-ease(position,4.58,5.12));
+      const garage=ease(position,3.86,4.70)*(1-ease(position,4.70,5.18));
       const tread=ease(position,6.12,6.83);
       const zoom=.044*garage+.038*tread;
       tire.style.transform=zoom ? 'scale('+(1+zoom)+')' : '';

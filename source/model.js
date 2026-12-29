@@ -73,7 +73,7 @@ void main(){
 const fragmentShader = `
 varying vec3 vNormal, vView, vAxis, vPosition;
 varying vec2 vUV;
-uniform float time;
+uniform vec3 lighting;
 uniform float crystal;
 uniform float graphite;
 
@@ -84,9 +84,8 @@ float stripe(float x, float width, float feather) {
 // Directional HDR studio with a tall diffuser, two narrow strip boxes,
 // a white floor bounce and a slowly swinging overhead reflector.
 float studio(vec3 r) {
-  float a = .56*sin(time*.43) + .26;
-  r.xz = mat2(cos(a),sin(a),-sin(a),cos(a))*r.xz;
-  float overhead = dot(r,vec3(.18,.962,-.204)) - .13*sin(time*.48);
+  r.xz = mat2(lighting.x,lighting.y,-lighting.y,lighting.x)*r.xz;
+  float overhead = dot(r,vec3(.18,.962,-.204)) - lighting.z;
   float side = dot(r,vec3(.905,-.298,.301));
   float floorLight = dot(r,vec3(-.14,-.96,.21));
   float z = smoothstep(-.85,.82,r.z);
@@ -138,7 +137,8 @@ void main(){
     vec3 back=normalize(N-2.*dot(N,radial)*radial/max(dot(radial,radial),.001));
     vec3 exitRay=refract(ray,-back,1.5625);
     vec3 bounce=reflect(ray,back);
-    float through=studio(exitRay)*.22+studio(bounce)*.34;
+    float transmission=studio(exitRay);
+    float through=transmission*.22+studio(bounce)*.34;
     float glass=mirror*(.25+.54*edge)+through*.56+.086*studio(reflect(bounce,bevel));
     float seam=stripe(lip-.008,.005,.014)+stripe(lip-.105,.004,.013);
     float join=1.-smoothstep(.0,.048,fillet);
@@ -152,7 +152,10 @@ void main(){
     light*=1.-.83*under*(1.-smoothstep(-.23,.1,vPosition.z));
     alpha=mix(1.,.75+.25*min(1.,light+edge),cut);
   float color=pow(1.-exp(-light*1.19),.66);
-  vec3 prism=vec3(studio(normalize(exitRay+.023*B)),studio(exitRay),studio(normalize(exitRay-.023*B)));
+  vec3 prism=vec3(0.);
+  if(crystal>.001) {
+    prism=vec3(studio(normalize(exitRay+.023*B)),transmission,studio(normalize(exitRay-.023*B)));
+  }
   vec3 ice=vec3(.68,.84,1.)*color+vec3(.2,.15,.1)*color*color;
   ice+=.16*prism+.16*join*cut*edge+.24*pow(edge,3.);
   gl_FragColor=vec4(mix(vec3(color)*vec3(.97,.984,1.),ice,crystal),alpha*(1.-crystal*.3*(1.-color)));
@@ -160,14 +163,17 @@ void main(){
 
 function mount(node) {
   const canvas = document.createElement('canvas');
-  const context = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: false });
+  // Spend spare GPU time on finer facet highlights as well as edges.
+  // Multisampling alone only smooths the triangle boundaries.
+  const context = canvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: false });
   if (!context) return;
-  const renderer = new WebGLRenderer({ canvas, context, alpha: true, antialias: true, premultipliedAlpha: false });
+  const renderer = new WebGLRenderer({ canvas, context, alpha: true, antialias: false, premultipliedAlpha: false });
   const scene = new Scene(), camera = new PerspectiveCamera(31, 1, .1, 40);
-  const time = { value: 0 };
+  let time = 0;
+  const lighting = { value: new Vector3() };
   const crystal = {value:1}, graphite = {value:0};
   const loop = new Mesh(makeLoop(), new ShaderMaterial({
-    vertexShader, fragmentShader, transparent:true, uniforms:{crystal, graphite, time}
+    vertexShader, fragmentShader, transparent:true, uniforms:{crystal, graphite, lighting}
   }));
   scene.add(loop);
   let look=Number(node.dataset.look || 0), progress=0;
@@ -175,14 +181,15 @@ function mount(node) {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
 
   let inView = false, lost = false, last = 0, frame = 0;
-  let width = 0, height = 0, distance = 0, dpr = 1, maximum = 1;
+  let width = 0, height = 0, distance = 0, dpr = 1, maximum = 0;
   let sum = 0, samples = 0;
   function size() {
-    renderer.setPixelRatio(dpr);
-    renderer.setSize(width, height, false);
+    renderer.setDrawingBufferSize(width, height, dpr);
   }
   function draw() {
-    const t = time.value;
+    const t = time;
+    const a = .56*Math.sin(t*.43)+.26;
+    lighting.value.set(Math.cos(a),Math.sin(a),.13*Math.sin(t*.48));
     camera.position.set(.13 * Math.sin(.37*t), .11 * Math.sin(.53*t), distance + .066*Math.sin(.63*t));
     camera.lookAt(0,0,0);
     loop.rotation.set(.16 * Math.cos(t*.56)+progress*.65, .46 * Math.sin(t*.54)-.11+graphite.value*.52+progress, .25 + .09 * Math.sin(t*.41)+crystal.value*.04+graphite.value*.08, 'ZXY');
@@ -192,16 +199,21 @@ function mount(node) {
   function paint(now) {
     const delta = last ? Math.min(120, now - last) : 0;
     last = now;
-    time.value += delta / 1250;
+    time += delta / 1250;
     const k=1-Math.exp(-delta/235);
     crystal.value+=(Number(look===0)-crystal.value)*k;
     graphite.value+=(Number(look===2)-graphite.value)*k;
     // Keep a native-rate animation. Adjust pixel cost instead of dropping frames.
     if (delta > 0) {
       sum += delta;
-      if (++samples === 45) {
+      // Back off promptly on a slow GPU. Require a longer stable
+      // window before raising resolution so quality doesn't oscillate.
+      samples++;
+      if ((samples === 8 && sum > 8*35) || samples === 36) {
         const mean = sum / samples;
-        const next = mean > 23 ? Math.max(Math.min(.82, maximum), dpr * .84) : mean < 15 ? Math.min(maximum, dpr * 1.07) : dpr;
+        const floor = Math.min(.78, maximum);
+        const next = mean > 23 ? Math.max(floor, dpr * Math.max(.68, Math.sqrt(19/mean)))
+          : mean < 17.5 ? Math.min(maximum, dpr * 1.07) : dpr;
         if (next !== dpr) { dpr = next; size(); }
         sum = samples = 0;
       }
@@ -212,6 +224,7 @@ function mount(node) {
   function refresh() {
     cancelAnimationFrame(frame);
     last = 0;
+    sum = samples = 0;
     if (!inView || lost || document.hidden || !width || !height || progress >= 1 || document.querySelector('dialog[open]')) return;
     if (motion.matches) draw();
     else frame = requestAnimationFrame(paint);
@@ -223,8 +236,9 @@ function mount(node) {
     camera.aspect = width / height;
     distance = Math.max(4.02/camera.aspect, 2.88) / (2 * Math.tan(camera.fov * Math.PI / 360));
     camera.updateProjectionMatrix();
-    maximum = Math.min(Math.max(window.devicePixelRatio || 1, 1.25), 2.4, Math.sqrt(1900000/(width*height)));
-    dpr = maximum;
+    const limit = Math.min(Math.max(window.devicePixelRatio || 1, 1.25), 2, Math.sqrt(1800000/(width*height)));
+    dpr = maximum ? Math.min(limit,dpr * limit/maximum) : limit;
+    maximum = limit;
     size();
     refresh();
   }

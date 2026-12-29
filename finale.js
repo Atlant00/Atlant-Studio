@@ -3,6 +3,8 @@
   const footer = document.querySelector('.idea');
   if (!studio || !footer) return;
 
+  const signature = studio.querySelector('.studio-signature');
+  const loop = signature.querySelector('path');
   const heading = studio.querySelector('h2');
   const caption = studio.querySelector('span');
   const description = studio.querySelector('p');
@@ -40,7 +42,11 @@
   function render(scrollY, time, intro) {
     if (intro !== lastIntro) {
       lastIntro = intro;
-      rise(caption, smooth(intro, 0, .62), 14);
+      // Share the camera clock so the mark untraces on reverse scroll.
+      signature.style.opacity = smooth(intro, 0, .32);
+      signature.style.setProperty('--spread', smooth(intro, .15, .95));
+      loop.style.strokeDashoffset = 1-smooth(intro, 0, .86);
+      rise(caption, smooth(intro, .06, .62), 14);
       rise(heading, smooth(intro, .04, .84), 28);
       rise(description, smooth(intro, .21, 1), 22);
     }

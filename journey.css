@@ -324,7 +324,14 @@
 .obsidian img {filter:grayscale(1) brightness(1.06)}
 .ice img {filter:brightness(.91) saturate(.75)}
 .blue > canvas {opacity:var(--daylight,1)}
-.acoustic-mesh {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.acoustic-mesh {position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:0}
+.acoustic-mesh canvas {display:block;width:100%;height:100%}
+.acoustic-mesh::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:radial-gradient(circle 88vmin at 44% 41%,transparent,#000107ed);
+}
 .audio .soundscape::after {
   content:"";
   position:absolute;
@@ -551,4 +558,58 @@
 .world.hero header.wrap{position:absolute;inset:0 0 auto}
 @media (prefers-reduced-motion:reduce) {
   .scene, .phone-shell, .soundscape, .finish {will-change:auto}
+}
+
+/* User-initiated walkthrough. The pause control stays outside the hero,
+   which becomes inert as soon as the first product moves into view. */
+.tour-start {
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+  min-height:44px;
+  padding:0 18px;
+  border:1px solid #ffffff42;
+  border-radius:30px;
+  color:#f6f9ff;
+  background:#ffffff0b;
+  font-size:13px;
+  margin-right:24px;
+}
+.tour-start:hover {background:#ffffff1a;color:white}
+.controls .slides {margin-left:auto}
+.tour-controls {
+  position:fixed;
+  z-index:3;
+  inset-inline:0;
+  bottom:max(3svh,12px + env(safe-area-inset-bottom));
+  pointer-events:none;
+}
+.tour-controls button {
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  pointer-events:auto;
+  border-radius:50%;
+  background:#070a10c9;
+  color:white;
+}
+.tour-controls .tour-play,.tour-controls.paused .tour-pause {display:none}
+.tour-controls.paused .tour-play {display:block}
+.stage.touring .controls {visibility:hidden}
+@media (max-width:700px) {
+  .tour-start {padding:0 12px;gap:6px;margin-right:0;font-size:12px}
+  .controls .scroll {display:none}
+}
+@media (max-width:365px) {
+  .controls .meter {width:24px}
+  .controls .slides {gap:6px}
+  .tour-start {padding:0 9px}
+}
+@media (max-height:520px) {
+  .tour-start {min-height:36px;font-size:12px}
+  .tour-controls {bottom:max(8px,env(safe-area-inset-bottom))}
+}
+@media (prefers-reduced-motion:reduce) {
+  .tour-start,.tour-controls {display:none}
 }

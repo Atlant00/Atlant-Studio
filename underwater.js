@@ -74,7 +74,11 @@
 
   function make(image) {
     const canvas=document.createElement('canvas');
-    const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
+    // Keep the photo, rays and particles on software renderers. Doing
+    // per-pixel lighting on the CPU competes with the scroll compositor.
+    const gl=canvas.getContext('webgl2',{
+      alpha:false,antialias:false,depth:false,failIfMajorPerformanceCaveat:true
+    });
     if(!gl) return null;
     const program=gl.createProgram();
     function attach(type,code) {

@@ -49,6 +49,36 @@ def check_studio_link(page):
     }""")
 
 
+def check_tour(page):
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.goto(URL, wait_until='load')
+    start = page.locator('.tour-start')
+    toggle = page.locator('.tour-controls button')
+    assert toggle.is_hidden()
+    start.click()
+    page.wait_for_function('scrollY > innerHeight * .45')
+    toggle.click()
+    paused = page.evaluate('scrollY')
+    page.wait_for_timeout(300)
+    assert page.evaluate('scrollY') == paused
+    assert toggle.get_attribute('aria-label') == 'Продолжить показ'
+    toggle.click()
+    page.wait_for_function('y => scrollY > y + 30', arg=paused)
+    page.keyboard.press('Escape')
+    assert toggle.is_hidden()
+    pose(page, 0)
+    start.click()
+    page.wait_for_function("""()=>{
+      const mark=document.querySelector('.studio-signature path');
+      return document.activeElement.id==='studio' &&
+             document.querySelector('.tour-controls').hidden &&
+             mark.style.strokeDashoffset==='0' &&
+             Math.abs(document.querySelector('#studio').getBoundingClientRect().top)<2;
+    }""", timeout=45000)
+    assert not errors, errors
+
+
 def check(page):
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
@@ -168,6 +198,7 @@ def check(page):
              document.querySelector('.journey').getBoundingClientRect().bottom - 1 &&
              document.querySelector('.studio-intro h2').style.opacity==='1';
     }""")
+    assert page.locator('.tour-start').is_hidden()
     assert not errors, errors
 
 
@@ -175,7 +206,7 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         for engine, width, height in [('chromium', 1280, 780), ('webkit', 390, 844)]:
             browser = getattr(pw, engine).launch()
-            for test in (check_studio_link, check):
+            for test in (check_studio_link, check, check_tour):
                 page = browser.new_page(viewport=dict(width=width, height=height),
                                         is_mobile=width<500, has_touch=width<500)
                 test(page)

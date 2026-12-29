@@ -25,21 +25,21 @@
     <meta name="theme-color" content="#050608" />
     <link rel="icon" href="icon.png" />
     <link rel="stylesheet" href="style.css?v=8.0.0" />
-    <link rel="stylesheet" href="journey.css?v=11.0" />
+    <link rel="stylesheet" href="journey.css?v=11.2" />
     <link rel="stylesheet" href="tire.css?v=11.1" />
-    <link rel="stylesheet" href="finale.css?v=11.1" />
+    <link rel="stylesheet" href="finale.css?v=11.2" />
     <link rel="stylesheet" href="finance.css?v=8.0.0">
     <link rel="preload" href="manrope-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <script defer src="projects.js?v=9.0"></script>
     <script defer src="finance.js?v=8.0.0"></script>
     <script defer src="tire.js?v=11.0"></script>
-    <script defer src="underwater.js?v=10.0"></script>
-    <script defer src="soniq.js?v=11.0"></script>
-    <script defer src="finale.js?v=11.1"></script>
-    <script defer src="crystal.js?v=8.0.0" fetchpriority="high"></script>
+    <script defer src="underwater.js?v=11.2"></script>
+    <script defer src="soniq.js?v=11.2"></script>
+    <script defer src="finale.js?v=11.2"></script>
+    <script defer src="crystal.js?v=11.2" fetchpriority="high"></script>
     <script defer src="wheel-film.js?v=11.1"></script>
-    <script defer src="app.js?v=11.1"></script>
+    <script defer src="app.js?v=11.2"></script>
   </head>
   <body id="top" class="home">
     <noscript><style>
@@ -94,6 +94,10 @@
               <div class="actions"><button class="primary pill" data-go="contact">Обсудить проект <i data-arrow></i></button><button class="pill" data-go="works">Наши работы</button></div>
             </div>
             <div class="controls wrap">
+              <button class="tour-start" type="button" aria-label="Смотреть презентацию студии">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2.5a1 1 0 0 1 1.53-.85l9 5.5a1 1 0 0 1 0 1.7l-9 5.5A1 1 0 0 1 3 13.5Z"/></svg>
+                Смотреть
+              </button>
               <button class="scroll" data-go="featured">
                 <svg width="20" height="28" viewBox="0 0 20 28" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true">
                   <rect x="1.5" y="1" width="17" height="26" rx="8.5"/><path d="M10 7v5" stroke-linecap="round"/>
@@ -170,11 +174,34 @@
             <p class="static-word">КАЖЕТСЯ.</p>
           </section>
         </div>
+        <div class="wrap tour-controls" hidden>
+          <button type="button" aria-label="Пауза">
+            <svg width="38" height="38" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <circle cx="20" cy="20" r="18" stroke="#ffffff38" stroke-width="1.5"/>
+              <circle class="tour-progress" cx="20" cy="20" r="18" stroke="currentColor" stroke-width="1.5" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" transform="rotate(-90 20 20)"/>
+              <path class="tour-pause" fill="currentColor" d="M15 14h3.5v12H15zm6.5 0H25v12h-3.5z"/>
+              <path class="tour-play" fill="currentColor" d="M16 13.5 27 20l-11 6.5z"/>
+            </svg>
+          </button>
+        </div>
       </div>
       <section id="studio" aria-labelledby="studio-headline">
         <div class="wrap studio-intro">
+          <div class="studio-signature" aria-hidden="true">
+            <svg viewBox="0 0 64 32" width="64" height="32" fill="none">
+              <defs>
+                <linearGradient id="studio-silver" x1="0" y1="0" x2="1" y2=".6">
+                  <stop stop-color="#7089a9"/><stop offset=".35" stop-color="#e6f4ff"/>
+                  <stop offset=".52" stop-color="#89b1de"/><stop offset=".8" stop-color="#fff"/>
+                  <stop offset="1" stop-color="#91acd3"/>
+                </linearGradient>
+              </defs>
+              <path pathLength="1" stroke="url(#studio-silver)" stroke-width="3.5" stroke-linecap="round"
+                d="M32 16C24 7 21 4 15 4a12 12 0 0 0 0 24C28 28 35 4 49 4a12 12 0 1 1 0 24C42 28 39 24 32 16"/>
+            </svg>
+          </div>
           <span>О студии</span>
-          <h2 id="studio-headline">В основе проекта —<br>ваша задача</h2>
+          <h2 id="studio-headline">В основе проекта&nbsp;—<br>ваша задача</h2>
           <p>Сначала выясняем, что должен сделать посетитель. Проектируем интерфейс под этот сценарий, создаём индивидуальный дизайн и быстро собираем первую рабочую версию. После запуска остаёмся на связи.</p>
         </div>
       </section>
