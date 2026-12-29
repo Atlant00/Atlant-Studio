@@ -524,13 +524,16 @@
         float ink=texture(printMap,uv).r;
         vec2 dd=vec2(.0006,.0024);
         float bevel=texture(printMap,uv+dd).r-texture(printMap,uv-dd).r;
-        float dark=smoothstep(.34,.79,travel);
-        float body=.72+.28*surface.w;
-        vec3 pigment=mix(vec3(.88,.917,.96)*body+rgb*.21,rgb*.17+vec3(.008,.010,.014),dark);
+        // A strip light crosses the raised lettering in mould space.
+        float strip=uv.x+.14*(uv.y-.5)-mix(-.38,1.42,smoothstep(.06,.47,travel));
+        float rim=exp(-116.*strip*strip);
+        float sheen=.5+.5*cos(strip*6.);
+        float dark=smoothstep(.32,.57,travel);
+        float body=(.78+.22*surface.w)*(.53+.37*sheen);
+        vec3 silver=vec3(.86,.917,1.)*body+rim*vec3(.42,.43,.45)+rgb*.17;
+        vec3 pigment=mix(silver,rgb*.33+vec3(.007,.009,.012),dark);
         float printed=smoothstep(.001,.12,travel);
-        rgb=mix(rgb,pigment,ink*printed)+bevel*dark*.16*cool;
-        // Let the grazing light fall away beyond the last visible blocks.
-        rgb*=1.-.84*smoothstep(.11,.74,travel)*smoothstep(.59,.94,screen.y);
+        rgb=mix(rgb,pigment,ink*printed)+bevel*printed*.16*cool;
       }
       color=vec4(rgb,1.);
     }`;
@@ -713,12 +716,12 @@
     const matrix=new Float32Array(9);
     return (t,aspect,warm=false)=>{
       const w=warm?32:canvas.width, h=warm?32:canvas.height;
-      // From .825 on, lock the dolly at the crown and tilt the lens along
-      // the tread. The last part of the word disappears over the silhouette.
+      // Continue down to the moving surface after the orbit. Keep the
+      // print in the coordinates of the first frame as the lens dives.
       const travel=Math.max(0,Math.min(1,(t-.825)/.175));
       t=Math.min(t,.825);
-      const turn=ease(.215,1,travel);
-      const rotation=.31-.43*ease(.01,.48,t)-1.44*ease(.43,1.12,t)+manualSpin+turn*.80;
+      const turn=.24*ease(.24,.81,travel)+.42*ease(.57,1,travel);
+      const rotation=.31-.43*ease(.01,.48,t)-1.44*ease(.43,1.12,t)+manualSpin+turn;
       const lx=.74+.28*keyShift, lz=-.46+.64*keyShift;
       gl.useProgram(depth);
       gl.bindFramebuffer(gl.FRAMEBUFFER,target);
@@ -754,10 +757,12 @@
       const d0=.136;
       const d1=Math.sqrt(1+(lens/frame)**2)-1;
       const d2=Math.min(.59,.704/aspect);
-      const d=1+Math.exp(mix(mix(Math.log(d0),Math.log(d1),approach),Math.log(d2),leave));
-      const tilt=mix(initialTilt,Math.asin(1/d)-.207,1-(1-turn)**2.1);
-      const printAngle=rise-initialTilt-(rotation-turn*.80);
-      gl.uniform4f(u.imprint,printAngle,2*aspect*(vertical?.84:.68)/lens,travel,d);
+      const startD=1+Math.exp(mix(mix(Math.log(d0),Math.log(d1),approach),Math.log(d2),leave));
+      const dive=ease(.37,.99,travel);
+      const d=1+mix(startD-1,Math.min(.162,.24/aspect),dive);
+      const tilt=initialTilt*(1-dive);
+      const printAngle=rise-initialTilt-(rotation-turn);
+      gl.uniform4f(u.imprint,printAngle,2*aspect*(vertical?.84:.68)/lens,travel,startD);
       const nz=cos*cy, ny=cos*sy;
       const ca=Math.cos(tilt), sa=Math.sin(tilt);
       matrix[0]=cos; matrix[1]=-sin*sy; matrix[2]=-sin*cy;

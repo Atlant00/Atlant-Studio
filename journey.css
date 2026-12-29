@@ -300,30 +300,45 @@
 }
 .phone-edge.opposite {left:100%}
 
-.audio {background:#c9cfd9;color:#0c1016}
+.audio {background:#050608;color:#0c1016}
 .soundscape {overflow:hidden;pointer-events:none}
-/* Move the camera as one layer and composite each finish by opacity.
-   Preserve the image layers when scrolling back into a magnified view. */
-@media (prefers-reduced-motion:no-preference) {
-  .soundscape {will-change:transform;contain:paint}
-  .finish {will-change:opacity}
-  .finish img {transform:translateZ(0)}
+/* Keep the product fixed in all three exposures. The environment
+   has its own layer behind the black finish and in front of ice/blue. */
+.finish {overflow:hidden;isolation:isolate}
+.ice {background:linear-gradient(#a1a8b4,#e2e8f0)}
+.blue {background:linear-gradient(#006ae7,#37aeef 40%,#06264b 92%);opacity:0}
+.obsidian {
+  background:radial-gradient(ellipse at 42% 42%,#11203b,#030611 60%,#010204);
+  opacity:0;
 }
-.finish {background:var(--sky);overflow:hidden}
-.ice {--sky:#c5cbd5}
-.blue {--sky:#138ee6;opacity:0}
-.obsidian {--sky:#252629;opacity:0}
-.finish img {width:100%;height:100%;object-fit:cover;object-position:70% 50%}
-.obsidian img {filter:grayscale(.88) brightness(.82)}
-
-.finish { background:linear-gradient(to bottom,var(--sky),var(--floor)) }
-.ice { --floor:#d4dbe6 }
-.blue { --floor:#071f3e }
-.obsidian { --floor:#0e1114; transform-origin:52% 62% }
 .finish img {position:absolute;display:block}
+.obsidian img {
+  clip-path:url(#soniq-outline);
+  filter:grayscale(1) brightness(.93);
+  z-index:2;
+}
+.obsidian::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:url(planet.webp) 100% 0 / 105% auto no-repeat;
+  transform:scaleX(-1);
+  mask-image:linear-gradient(180deg,#000 0%,#000 38%,transparent 68%);
+  mix-blend-mode:screen;
+}
+.finish canvas {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ice img {filter:brightness(.91) saturate(.75)}
+.blue::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:radial-gradient(ellipse at 38% -9%,#dbffffb8,transparent 47%),
+    linear-gradient(185deg,transparent 53%,#061a4170);
+  pointer-events:none;
+}
 @media(min-aspect-ratio:9/10) {
-  .finish img {
-    -webkit-mask-image:linear-gradient(transparent,black 2.4%, black 92%,transparent),linear-gradient(90deg,transparent,black 9%,black 94%,transparent);
+  .audio .finish img {
+    -webkit-mask-image:linear-gradient(transparent,black 3.2%, black 86%,transparent),linear-gradient(90deg,transparent,black 9%,black 94%,transparent);
     -webkit-mask-composite:source-in;
     mask-image:linear-gradient(transparent,black 2.4%,black 92%,transparent),linear-gradient(90deg,transparent,black 9%,black 94%,transparent);
     mask-composite:intersect;
@@ -429,12 +444,12 @@
   .audio .description {font-size:clamp(12px,min(3.5vw,1.9svh),18px)}
   .swatches {margin:1svh auto .2svh}
   .swatches button::before {width:24px;height:24px}
-  .obsidian {transform-origin:16% 36%}
-  .finish img {
+  .audio .obsidian::before {background-size:190% auto;background-position:85% 0}
+  .audio .finish img {
     height:58svh;
     object-position:84% center;
-    mask-image:linear-gradient(transparent,black 2.4%,black 79%,transparent 99%);
-    -webkit-mask-image:linear-gradient(transparent,black 2.4%,black 79%,transparent 99%);
+    mask-image:linear-gradient(transparent,black 4%,black 79%,transparent 99%);
+    -webkit-mask-image:linear-gradient(transparent,black 4%,black 79%,transparent 99%);
   }
   .apex-name {font-size:min(11vw,7.2svh);margin:.28em auto .36em}
   .apex-name em {display:inline}
@@ -531,7 +546,11 @@
 }
 
 .scene, .phone-shell { will-change: transform }
-.finish { transform-origin: 50% 50% }
+.headphones .finish img {
+  mask-image:linear-gradient(transparent,black 4%,black 81%,transparent);
+  -webkit-mask-image:linear-gradient(transparent,black 4%,black 81%,transparent);
+}
+.headphones .obsidian::before {background-size:185% auto;background-position:85% 0}
 .stage { overflow-anchor:none }
 .home header {align-self:start}
 .world.hero header.wrap{position:absolute;inset:0 0 auto}

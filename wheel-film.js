@@ -37,7 +37,7 @@
     if(!video.canPlayType('video/mp4')) return;
     const hdr=high.matches && !rejectHDR && video.canPlayType('video/mp4; codecs="hvc1.2.4.L123.B0"');
     const format=phone.matches?'phone':'desktop';
-    const file='assets/'+name+'-'+format+(hdr?'-hdr':'')+'.mp4?v=8.1';
+    const file='assets/'+name+'-'+format+(hdr?'-hdr':'')+'.mp4?v='+(name==='roll'?'9':'8.1');
     const controller=new AbortController();
     const item={video,controller,frame:0};
     cache.set(name,item);
@@ -61,7 +61,8 @@
         if(visible) render(lastPose,false,skip);
       }
     }
-    video.onerror=()=>{
+    function retry(){
+      clearTimeout(item.timer);
       // Some WebKit versions reject a blob-backed video before metadata
       // is available. Retry once using native HTTP media loading.
       if(item.url && !item.direct && !hdr) {
@@ -71,7 +72,8 @@
         return;
       }
       failed();
-    };
+    }
+    video.onerror=retry;
     // Loading the entire short shot makes reverse scrubbing independent of
     // HTTP range support. Keep the posters visible until the first frame.
     fetch(file,{signal:controller.signal}).then(response=>{
@@ -81,6 +83,11 @@
       if(controller.signal.aborted) return;
       item.url=URL.createObjectURL(blob);
       box.append(video);
+      // WebKit can also stall without an error before parsing a local
+      // blob. Start the timeout only after the full download has arrived.
+      item.timer=setTimeout(()=>{
+        if(!video.readyState && !controller.signal.aborted) retry();
+      },3000);
       video.src=item.url;
       video.load();
     }).catch(failed);
@@ -96,7 +103,8 @@
     item.frame=Math.round(progress*lengths[item.video.dataset.shot]);
     update(item);
   }
-  function dispose({video,url,controller}){
+  function dispose({video,url,controller,timer}){
+    clearTimeout(timer);
     controller.abort();
     video.onerror=video.oncanplay=video.onseeked=video.onloadeddata=null;
     video.removeAttribute('src');
@@ -133,14 +141,14 @@
     // continuous transition. The lettering and rubber share one transform.
     if(active?.video.classList.contains('playing')) return;
     const blend=map(detail,.32,.78);
-    const travel=map(roll,.20,.78);
+    const travel=map(roll,.24,.84);
+    const dive=map(roll,.37,.99);
     full.style.transform='scale('+(1+3*(1-reveal)**2+blend*.75)+')';
     track.style.opacity=blend;
-    track.style.transform='perspective(100svh) rotateX('+travel*48+'deg) translate3d(0,'+
-      (-travel*71)+'%,0) scale('+(1+(1-blend)*.27)+')';
-    word.style.opacity=map(roll,0,.12)*(1-map(roll,.48,.74));
-    word.style.color='rgb('+[237,241,247].map(c=>Math.round(c*(1-map(roll,.32,.7)) + 6)).join(',')+')';
-    horizon.style.opacity=map(roll,.42,.71);
+    track.style.transform='scale('+(1+(1-blend)*.27+dive*1.35)+') translateY('+(-travel*70)+'%)';
+    word.style.opacity=map(roll,0,.12)*(1-map(roll,.34,.58));
+    word.style.backgroundPosition=(100-100*map(roll,.06,.47))+'% center';
+    horizon.style.opacity=map(roll,.63,.94);
   }
   function reset(){
     lighting(false);

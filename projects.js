@@ -33,9 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
     q('.finance-demo small').textContent = label+' · 14 дней';
   });
   tabs('#finishes', i=>{
-    const img=q('.headphones img');
-    img.src='assets/'+['soniq1','soniq2','SONIQ'][i]+'.webp';
-    img.alt=['Белые','Синие','Чёрные'][i]+' наушники';
+    window.soniqScene.preview(i);
     q('.headphones').classList.toggle('ice-color', !i);
   });
   const boxes = [...document.querySelectorAll('.tasks input')];

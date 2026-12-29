@@ -25,20 +25,20 @@
     <meta name="theme-color" content="#050608" />
     <link rel="icon" href="icon.png" />
     <link rel="stylesheet" href="style.css?v=8.0.0" />
-    <link rel="stylesheet" href="journey.css?v=8.4.1" />
-    <link rel="stylesheet" href="tire.css?v=8.0.0" />
-    <link rel="stylesheet" href="finale.css?v=8.0.0" />
+    <link rel="stylesheet" href="journey.css?v=9.0" />
+    <link rel="stylesheet" href="tire.css?v=9.0" />
+    <link rel="stylesheet" href="finale.css?v=9.0" />
     <link rel="stylesheet" href="finance.css?v=8.0.0">
     <link rel="preload" href="manrope-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-    <script defer src="projects.js?v=8.0.0"></script>
+    <script defer src="projects.js?v=9.0"></script>
     <script defer src="finance.js?v=8.0.0"></script>
-    <script defer src="tire.js?v=8.0.0"></script>
-    <script defer src="soniq.js?v=8.4"></script>
+    <script defer src="tire.js?v=9.0"></script>
+    <script defer src="soniq.js?v=9.0"></script>
     <script defer src="finale.js?v=8.0.0"></script>
     <script defer src="crystal.js?v=8.0.0" fetchpriority="high"></script>
-    <script defer src="wheel-film.js?v=8.4"></script>
-    <script defer src="app.js?v=8.4"></script>
+    <script defer src="wheel-film.js?v=9.0"></script>
+    <script defer src="app.js?v=9.0"></script>
   </head>
   <body id="top" class="home">
     <noscript><style>
@@ -51,6 +51,17 @@
       @media(max-aspect-ratio:9/10){.money{background-position:50% 10%;background-size:auto 50%}}
     </style></noscript>
     <main>
+      <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+        <defs>
+          <!-- The same silhouette clips the foreground in the two SONIQ views. -->
+          <clipPath id="soniq-outline" clipPathUnits="objectBoundingBox">
+            <path clip-rule="evenodd" transform="scale(.000997009 .00177305)"
+              d="M0 564V556L85 536 162 553 245 537 293 545 335 534 378 543 446 517 451 501 496 482 530 478
+              C428 438 442 252 588 219L599 199Q587 191 607 166C668 74 784 -3 862 19C917 37 954 101 932 176Q925 198 906 199L896 230C947 293 900 372 859 418L939 387 959 403 974 446 1003 486V564Z
+              M614 222Q631 229 644 209C719 116 832 74 870 104C876 145 855 168 878 185L870 199C808 145 728 166 660 274Q641 244 614 222Z"/>
+          </clipPath>
+        </defs>
+      </svg>
       <div class="journey">
         <div class="stage">
           <section class="world hero" aria-label="ATLANT Studio">
@@ -231,7 +242,7 @@
           </article>
           <article class="exhibit headphones">
             <h3>SONIQ</h3>
-            <img src="assets/soniq1.webp" alt="Наушники" loading="lazy">
+            <div class="soundscape" role="img" aria-label="Белые наушники"></div>
             <div class="tabs" id="finishes" aria-label="Цвет наушников">
               <button aria-label="Лёд"></button><button aria-label="Синий"></button><button aria-label="Обсидиан"></button>
             </div>

@@ -56,8 +56,8 @@ function setupJourney() {
   // Optional slopes join the colour sweep to the first wheel frame.
   const path=[
     [0,0,.171],[2.25,.385,.171],[2.98,.566,.1035],
-    [3.84,.655],[4.32,.655],[5.28,.746],
-    [5.50,.763],[5.97,.763],[7.20,.846]
+    [3.84,.655],[4.32,.655],[5.28,.746,.079],
+    [5.52,.760,.039],[5.97,.776,.042],[7.20,.846,.045]
   ];
   const end=path.at(-1)[0];
   const film=window.wheelFilm;
@@ -72,7 +72,7 @@ function setupJourney() {
       if(x>to) continue;
       const [from,a,incoming]=path[i-1];
       const u=map(x,from,to);
-      if(outgoing===undefined) return a+(b-a)*u;
+      if(outgoing===undefined || incoming===undefined) return a+(b-a)*u;
       // Cubic Hermite interpolation with matching speed at each join.
       const tangent=(1-u)*incoming-u*outgoing;
       return a+(b-a)*u*u*(3-2*u)+(to-from)*u*(1-u)*tangent;
@@ -112,7 +112,7 @@ function setupJourney() {
   colors.forEach((b,i)=> b.onclick=()=>{
     manual=i;
     hueFrom=visibleHue;
-    hueOverride=i;
+    hueOverride=camera(position);
     hueStart=performance.now();
     previousT=-1;
     schedule();
@@ -142,12 +142,12 @@ function setupJourney() {
       if(inFinance) finance.resume();
       else finance.pause();
     }
-    if(!still && (t<.29 || t>.527)) hueOverride=null;
+    if(!still && (t<.29 || t>.565)) hueOverride=null;
     const exitHero = still?0:ease(t,0,.105);
     const enter = still?1:ease(t,.014,.134);
     const exit = still?0:ease(t,.196,.329);
     const swap = still?0:ease(t,.248,.322);
-    const zoom = still?0:ease(t,.518,.611);
+    const zoom = still?0:ease(t,.524,.586);
     const rubber = still?0:ease(t,.566,.586);
     if(!navigating && !still && t>.095 && t<.69) film.prepare('reveal');
     if(!navigating && !still && t>.34 && t<.78) film.prepare('detail');
@@ -188,10 +188,11 @@ function setupJourney() {
 
     const audioVisible=still || (t>.248 && rubber<1);
     show(audio,still?1:audioVisible?swap:0, still || (t>.307&&t<.546));
+    if (!audioVisible) window.soniqScene.pause();
     if (audioVisible) {
       const sweep=ease(t,.387,.431)+ease(t,.456,.501);
       const selected=hueFrom+(manual-hueFrom)*ease(time,hueStart,hueStart+350);
-      const weight=hueOverride===null?0:ease(t,.295,.355)*(1-ease(t,.435,.521));
+      const weight=hueOverride===null?0:1-ease(Math.abs(t-hueOverride),.018,.068);
       const hue=still?manual:sweep+(selected-sweep)*weight;
       visibleHue=hue;
       const color=Math.round(hue);
@@ -200,7 +201,7 @@ function setupJourney() {
         colors.forEach((b,i)=>b.setAttribute('aria-pressed',color===i));
         colorName.textContent=['White / Ice','Blue','Black / Obsidian'][color];
       }
-      window.soniqScene.render(hue,zoom,still?1:swap,still?0:map(t,.248,.53));
+      window.soniqScene.render(hue,zoom);
       soundStory.querySelector('linearGradient').setAttribute('gradientTransform','translate('+(-.8+1.6*ease(hue,0,2))+' 0)');
       const textIn=still?1:ease(t,.302,.35), textOut=still?0:ease(t,.519,.562);
       story(soundStory,textIn*(1-textOut),7*(1-textIn)-12*textOut);
@@ -259,6 +260,10 @@ function setupJourney() {
       const zoom=.044*garage+.038*tread;
       tire.style.transform=zoom ? 'scale('+(1+zoom)+')' : '';
     }
+    // Finish in the same darkness as the studio section. Native scroll can
+    // overtake the camera on a fling, so also fade at the sticky boundary.
+    const fade=Math.max(ease(pose,.815,.844),ease(target,6.99,7.2));
+    stage.style.opacity=fade?1-fade:'';
     const shot=pose<.09?0:pose<.292?1:pose<.57?2:pose<.725?3:4;
     if(stage.dataset.scene!==String(shot)) stage.dataset.scene=shot;
     render(pose,time);

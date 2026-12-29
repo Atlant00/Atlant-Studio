@@ -53,8 +53,13 @@ def check(page):
     pose(page, 2.1)
     page.wait_for_function("""document.querySelector('.audio').style.opacity==='1' &&
         document.querySelector('.audio .story').style.opacity==='1'""")
-    page.locator('.swatches button').nth(1).click()
-    page.wait_for_function("document.querySelector('.swatches b').textContent==='Blue'")
+    for i, finish in enumerate(['ice','blue','obsidian']):
+        page.locator('.swatches button').nth(i).click()
+        page.wait_for_function('''finish=>{
+          const layer=document.querySelector('.audio .'+finish);
+          return layer.style.opacity==='1' && layer.querySelector('canvas')?.width>0;
+        }''',arg=finish)
+    assert page.locator('.audio .soundscape').evaluate("e=>getComputedStyle(e).transform==='none'")
     check_shot(page, 3.54, 'reveal', 39)
     # The expensive live lighting pass must not start mid-scroll.
     page.evaluate("""()=>{
@@ -65,11 +70,25 @@ def check(page):
     }""")
     check_shot(page, 4.72, 'detail', 32)
     assert page.evaluate('window.lightStarts')==0
-    check_shot(page, 5.7, 'roll', 14)
-    check_shot(page, 6.42, 'roll', 38)
-    check_shot(page, 6.6, 'roll', 47)
-    check_shot(page, 5.7, 'roll', 14)
+    check_shot(page, 5.7, 'roll', 16)
+    check_shot(page, 6.42, 'roll', 43)
+    check_shot(page, 6.6, 'roll', 52)
+    pose(page, 7.2)
+    page.wait_for_function("document.querySelector('.stage').style.opacity==='0'")
+    pose(page, 7.86)
+    page.wait_for_function("document.querySelector('.studio-intro h2').style.opacity>0")
+    pose(page, 6.85)
+    page.wait_for_function("Number(document.querySelector('.stage').style.opacity) > .3")
+    check_shot(page, 5.7, 'roll', 16)
     check_shot(page, 4.72, 'detail', 32)
+
+    page.locator('.headphones').evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
+    for i in [1,2,0]:
+        page.locator('#finishes button').nth(i).click()
+        page.wait_for_function("""i=>{
+          const layer=document.querySelectorAll('.headphones .finish')[i];
+          return layer.style.opacity==='1' && layer.querySelector('canvas')?.width>0;
+        }""",arg=i)
 
     # Move the filament into view, ramp up to full power and come back.
     for offset, lower, upper in [(0.56, 0, .01), (.24, .08, .85),
