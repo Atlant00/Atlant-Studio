@@ -8,8 +8,8 @@
 /* The address bar may change the visible area. Only the controls use dvh.
    Neither the length of the track nor the camera projection changes with it. */
 .journey {
-  height: 964vh;
-  height: calc(100lvh + 864svh);
+  height: 1060vh;
+  height: calc(100lvh + 960svh);
 }
 .stage {
   position: sticky;
@@ -302,45 +302,41 @@
 
 .audio {background:#050608;color:#0c1016}
 .soundscape {overflow:hidden;pointer-events:none}
-/* Keep the product fixed in all three exposures. The environment
-   has its own layer behind the black finish and in front of ice/blue. */
+/* Both dark finishes use the same cutout. The underwater light can fade
+   separately from the housing without double edges on the headband. */
 .finish {overflow:hidden;isolation:isolate}
 .ice {background:linear-gradient(#a1a8b4,#e2e8f0)}
-.blue {background:linear-gradient(#006ae7,#37aeef 40%,#06264b 92%);opacity:0}
-.obsidian {
-  background:radial-gradient(ellipse at 42% 42%,#11203b,#030611 60%,#010204);
-  opacity:0;
+.blue,.obsidian {background:#000;opacity:0}
+.blue::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:radial-gradient(ellipse 75% 97% at 27% -14%,#ebffff 0%,#75d9ff 17%,#0a8eeb 48%,#0657a9 77%,#031936 118%);
+  opacity:var(--daylight,1);
 }
-.finish img {position:absolute;display:block}
-.obsidian img {
+.finish img,.finish .product-shot {position:absolute;display:block}
+.product-shot {
   clip-path:url(#soniq-outline);
-  filter:grayscale(1) brightness(.93);
-  z-index:2;
+  overflow:hidden;
+  z-index:1;
 }
-.obsidian::before {
-  content:"";
-  position:absolute;
-  inset:0;
-  background:url(planet.webp) 100% 0 / 105% auto no-repeat;
-  transform:scaleX(-1);
-  mask-image:linear-gradient(180deg,#000 0%,#000 38%,transparent 68%);
-  mix-blend-mode:screen;
-}
-.finish canvas {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.product-shot img,.finish canvas {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.obsidian img {filter:grayscale(1) brightness(1.06)}
 .ice img {filter:brightness(.91) saturate(.75)}
-.blue::after {
+.blue > canvas {opacity:var(--daylight,1)}
+.audio .soundscape::after {
   content:"";
   position:absolute;
   inset:0;
-  background:radial-gradient(ellipse at 38% -9%,#dbffffb8,transparent 47%),
-    linear-gradient(185deg,transparent 53%,#061a4170);
-  pointer-events:none;
+  background:radial-gradient(ellipse 10% 18% at var(--ear-x,50%) var(--ear-y,50%),transparent,#010206da);
+  opacity:var(--dive,0);
 }
 @media(min-aspect-ratio:9/10) {
-  .audio .finish img {
-    -webkit-mask-image:linear-gradient(transparent,black 3.2%, black 86%,transparent),linear-gradient(90deg,transparent,black 9%,black 94%,transparent);
+  .audio .product-shot {--left:28%;--solid:46%}
+  .audio :is(.product-shot,.ice > img) {
+    -webkit-mask-image:linear-gradient(transparent,black 2.4%,black 92%,transparent),linear-gradient(90deg,transparent var(--left,0%),black var(--solid,9%),black 94%,transparent);
     -webkit-mask-composite:source-in;
-    mask-image:linear-gradient(transparent,black 2.4%,black 92%,transparent),linear-gradient(90deg,transparent,black 9%,black 94%,transparent);
+    mask-image:linear-gradient(transparent,black 2.4%,black 92%,transparent),linear-gradient(90deg,transparent var(--left,0%),black var(--solid,9%),black 94%,transparent);
     mask-composite:intersect;
   }
 }
@@ -444,8 +440,7 @@
   .audio .description {font-size:clamp(12px,min(3.5vw,1.9svh),18px)}
   .swatches {margin:1svh auto .2svh}
   .swatches button::before {width:24px;height:24px}
-  .audio .obsidian::before {background-size:190% auto;background-position:85% 0}
-  .audio .finish img {
+  .audio :is(.product-shot,.ice > img) {
     height:58svh;
     object-position:84% center;
     mask-image:linear-gradient(transparent,black 4%,black 79%,transparent 99%);
@@ -546,11 +541,10 @@
 }
 
 .scene, .phone-shell { will-change: transform }
-.headphones .finish img {
+.headphones :is(.product-shot,.ice > img) {
   mask-image:linear-gradient(transparent,black 4%,black 81%,transparent);
   -webkit-mask-image:linear-gradient(transparent,black 4%,black 81%,transparent);
 }
-.headphones .obsidian::before {background-size:185% auto;background-position:85% 0}
 .stage { overflow-anchor:none }
 .home header {align-self:start}
 .world.hero header.wrap{position:absolute;inset:0 0 auto}

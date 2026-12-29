@@ -11,7 +11,7 @@ def pose(page, position):
     page.evaluate("""x=>{
       const distance=document.querySelector('.journey').offsetHeight-
                      document.querySelector('.stage').offsetHeight;
-      scrollTo({top:distance*x/7.2,behavior:'instant'});
+      scrollTo({top:distance*x/8,behavior:'instant'});
     }""", position)
 
 
@@ -60,7 +60,28 @@ def check(page):
           return layer.style.opacity==='1' && layer.querySelector('canvas')?.width>0;
         }''',arg=finish)
     assert page.locator('.audio .soundscape').evaluate("e=>getComputedStyle(e).transform==='none'")
-    check_shot(page, 3.54, 'reveal', 39)
+    # Check the transition itself, including the direction change. The
+    # camera must be centred on the cushion before any tyre is visible.
+    pose(page, 2.84)
+    page.wait_for_function("""()=>{
+      const opacity=Number(document.querySelector('.audio .obsidian').style.opacity);
+      const sky=Number(document.querySelector('.audio .blue').style.getPropertyValue('--daylight'));
+      return opacity>.28 && opacity<.65 && sky>.2 && sky<.8;
+    }""")
+    pose(page, 3.76)
+    page.wait_for_function("""()=>{
+      const box=document.querySelector('.audio .soundscape');
+      const matrix=new DOMMatrix(getComputedStyle(box).transform);
+      const x=parseFloat(box.style.getPropertyValue('--ear-x'))+matrix.e;
+      const y=parseFloat(box.style.getPropertyValue('--ear-y'))+matrix.f;
+      return matrix.a>3 && Math.abs(x-box.clientWidth/2)<1 && Math.abs(y-box.clientHeight/2)<1 &&
+        document.querySelector('.tire').style.visibility==='hidden';
+    }""")
+    check_shot(page, 3.86, 'reveal', 6)
+    pose(page, 3.16)
+    page.wait_for_function("""getComputedStyle(document.querySelector('.audio .soundscape')).transform==='none' &&
+      getComputedStyle(document.querySelector('.audio .obsidian')).backgroundColor==='rgb(0, 0, 0)'""")
+    check_shot(page, 4.34, 'reveal', 39)
     # The expensive live lighting pass must not start mid-scroll.
     page.evaluate("""()=>{
       window.lightStarts=0;
@@ -68,19 +89,19 @@ def check(page):
       const start=lights.show;
       lights.show=()=>{window.lightStarts++;start()};
     }""")
-    check_shot(page, 4.72, 'detail', 32)
+    check_shot(page, 5.52, 'detail', 32)
     assert page.evaluate('window.lightStarts')==0
-    check_shot(page, 5.7, 'roll', 16)
-    check_shot(page, 6.42, 'roll', 43)
-    check_shot(page, 6.6, 'roll', 52)
-    pose(page, 7.2)
+    check_shot(page, 6.5, 'roll', 16)
+    check_shot(page, 7.22, 'roll', 43)
+    check_shot(page, 7.4, 'roll', 52)
+    pose(page, 8.0)
     page.wait_for_function("document.querySelector('.stage').style.opacity==='0'")
-    pose(page, 7.86)
+    pose(page, 8.66)
     page.wait_for_function("document.querySelector('.studio-intro h2').style.opacity>0")
-    pose(page, 6.85)
+    pose(page, 7.65)
     page.wait_for_function("Number(document.querySelector('.stage').style.opacity) > .3")
-    check_shot(page, 5.7, 'roll', 16)
-    check_shot(page, 4.72, 'detail', 32)
+    check_shot(page, 6.5, 'roll', 16)
+    check_shot(page, 5.52, 'detail', 32)
 
     page.locator('.headphones').evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
     for i in [1,2,0]:

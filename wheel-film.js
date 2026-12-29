@@ -140,7 +140,9 @@
     // Low-data mode, a blocked codec or an unfinished download still has a
     // continuous transition. The lettering and rubber share one transform.
     if(active?.video.classList.contains('playing')) return;
-    const blend=map(detail,.32,.78);
+    // When the decoder is still preparing its opening macro shot,
+    // start on the tread instead of briefly flashing the full wheel.
+    const blend=1-map(reveal,.04,.32)+map(detail,.32,.78);
     const travel=map(roll,.24,.84);
     const dive=map(roll,.37,.99);
     full.style.transform='scale('+(1+3*(1-reveal)**2+blend*.75)+')';

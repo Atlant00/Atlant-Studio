@@ -9,6 +9,10 @@
   const previews=[...card.children];
   const tau=Math.PI*2;
   const wrap=x=>x-Math.floor(x);
+  function ease(t,a,b){
+    const u=Math.max(0,Math.min(1,(t-a)/(b-a)));
+    return u*u*(3-2*u);
+  }
 
   // Small reusable sprites avoid per-particle gradients, filters and blurs.
   function sprite(kind) {
@@ -19,7 +23,7 @@
     const stops=[
       [[0,'#fff'],[.41,'#fff'],[.65,'#ffffff99'],[1,'#638aba00']],
       [[0,'#fff0'],[.53,'#79daff10'],[.74,'#0071ac55'],[.81,'#e1ffffc9'],[.85,'#589edd55'],[1,'#68bdff00']],
-      [[0,'#fff'],[.09,'#f8ffff'],[.18,'#cae5ffbd'],[.33,'#79beff4c'],[1,'#458fff00']]
+      [[0,'#fff'],[.28,'#f5faff'],[.6,'#c7ddff70'],[1,'#abcfff00']]
     ];
     for(const [offset,color] of stops[kind]) g.addColorStop(offset,color);
     c.fillStyle=g;
@@ -39,6 +43,24 @@
     const layers=[];
     let w,h,frame=0,last=0,time=0,visible=false;
     const opacity=[0,0,0];
+    const blue=plates[1].querySelector('.product-shot');
+    let earX,earY,ratio,x0,y0,lightWidth,night=0;
+    // Keep the source behind and above the left end of the headband.
+    // Rays, highlights and the projected shadow all track this same point.
+    function illuminate(c) {
+      const sunX=w*(.27+.078*Math.sin(time*.56)-.11*night);
+      const sunY=-h*.14;
+      window.soniqLight(blue,(sunX-x0)/ratio,(sunY-y0)/ratio,lightWidth);
+      c.save();
+      c.translate(sunX,sunY);
+      const halo=c.createRadialGradient(0,0,0,0,0,h*.53);
+      halo.addColorStop(0,'#edffffcd');
+      halo.addColorStop(1,'#8eeeff00');
+      c.fillStyle=halo;
+      c.fillRect(-sunX,-sunY,w,h);
+      rays(c);
+      c.restore();
+    }
 
     function layer(kind) {
       const canvas=document.createElement('canvas');
@@ -54,24 +76,22 @@
     }
     function rays(c) {
       // Fan out from a light source just above the water surface.
-      c.save();
-      c.translate(.38*w,-.19*h);
       const fade=c.createLinearGradient(0,.19*h,0,.98*h);
       fade.addColorStop(0,'#edffffbd');
       fade.addColorStop(1,'#85efff00');
       c.fillStyle=fade;
       for(let i=0;i<42;i++){
         const slope=(i/41-.5)*3.1+.043*Math.sin(i+time*.27);
-        c.globalAlpha=.026+.085*(.5+.5*Math.sin(i*84+time*.71));
+        c.globalAlpha=.019+.057*(.5+.5*Math.sin(i*84+time*.71));
         c.beginPath();
         c.moveTo(0,0);
         c.lineTo(slope*w,h);
         c.lineTo((slope+.01+.09*Math.sin(i*91)**2)*w,h);
         c.fill();
       }
-      c.restore();
     }
     function draw(kind) {
+      if(kind===1 && night===1) return;
       const {ctx:c,particles}=layers[kind] ||= layer(kind);
       const dpr=Math.min(devicePixelRatio,1.75,Math.sqrt(1500000/(w*h)));
       const width=Math.round(w*dpr),height=Math.round(h*dpr);
@@ -80,7 +100,7 @@
         c.setTransform(width/w,0,0,height/h,0,0);
       }
       c.clearRect(0,0,w,h);
-      if(kind===1) rays(c);
+      if(kind===1) illuminate(c);
       c.fillStyle='#fff';
       const size=mini?.66:Math.min(1.25,Math.max(.78,w/1050));
       for(const {x,y,depth:d,phase:p} of particles) {
@@ -96,14 +116,10 @@
           r=size*(1.5+3*d+10*d**5);
           c.globalAlpha=.36+.44*d;
         } else {
-          px=wrap(x+time*(1+3*d)/w)*w;
+          px=wrap(x+time*(.24+.52*d)/w)*w;
           py=y*h;
-          r=size*(1.4+3*d+10*d**16);
-          c.globalAlpha=(.46+.47*d)*(.76+.24*Math.sin(time*(.8+d)+p));
-          if(d>.974) {
-            c.fillRect(px-.45,py-r*.64,.9,r*1.28);
-            c.fillRect(px-r*.52,py-.4,r*1.04,.8);
-          }
+          r=(mini?.83:1)*(.68+1.06*d);
+          c.globalAlpha=(.44+.53*d)*(.8+.2*Math.sin(time*(.8+d)+p));
         }
         c.drawImage(sprites[kind],px-r,py-r,2*r,2*r);
       }
@@ -128,18 +144,35 @@
       w=root.clientWidth;h=root.clientHeight;
       if(!w || !h) return;
       const portrait=w/h<=.9;
-      const ratio=mini?Math.min(w/922,h/1140):portrait?Math.min(w/870,h/1610):Math.min(w/1490,h/923);
-      const x=w*(mini?.58:portrait?.5:.716)-1164*ratio;
-      const y=h*(!mini&&portrait?.263:.455)-418*ratio;
+      ratio=mini?Math.min(w/922,h/1140):portrait?Math.min(w/870,h/1610):Math.min(w/1490,h/923);
+      x0=w*(mini?.58:portrait?.5:.716)-1164*ratio;
+      y0=h*(!mini&&portrait?.263:.455)-418*ratio;
+      earX=x0+985*ratio;
+      earY=y0+565*ratio;
+      lightWidth=Math.min(1672,Math.round(1672*ratio*Math.min(devicePixelRatio,1.5)));
+      root.style.setProperty('--ear-x',earX+'px');
+      root.style.setProperty('--ear-y',earY+'px');
       for(const plate of plates) {
-        Object.assign(plate.querySelector('img').style,{
-          width:1672*ratio+'px',height:941*ratio+'px',left:x+'px',top:y+'px'
+        Object.assign(plate.firstElementChild.style,{
+          width:1672*ratio+'px',height:941*ratio+'px',left:x0+'px',top:y0+'px'
         });
       }
       refresh();
     }
+    function dive(zoom){
+      // Aim at the acoustic mesh inside the rear cushion. Exponential lens
+      // travel keeps the rate of apparent growth even across screen sizes.
+      const centre=ease(zoom,0,.79);
+      const scale=Math.exp(zoom*Math.log(Math.min(7,Math.max(4.5,w/(320*ratio)))));
+      root.style.transformOrigin=earX+'px '+earY+'px';
+      root.style.transform=zoom?'translate3d('+((w/2-earX)*centre)+'px,'+
+        ((h/2-earY)*centre)+'px,0) scale('+scale+')':'';
+      root.style.setProperty('--dive',ease(zoom,.26,.88));
+    }
     function update(hue){
-      // Composite each new finish over the previous opaque one.
+      night=ease(hue,1,1.94);
+      plates[1].style.setProperty('--daylight',1-night);
+      // The product and the stars crossfade over a progressively darker sea.
       const values=[hue<1?1:0,hue<2?Math.min(1,hue):0,Math.max(0,hue-1)];
       values.forEach((v,i)=>{
         if(v!==opacity[i]) {
@@ -158,7 +191,7 @@
     }
     reduced.addEventListener('change',refresh);
     document.addEventListener('visibilitychange',refresh);
-    return {resize,update,show};
+    return {resize,update,show,dive};
   }
   const main=atmosphere(box,plates,false);
   const demo=atmosphere(card,previews,true);
@@ -171,6 +204,7 @@
   }
   reduced.addEventListener('change',mode);
   mode();
+  let previewFrame=0,previewHue=0;
   window.soniqScene={
     resize:main.resize,
     pause:()=>main.show(false),
@@ -178,10 +212,18 @@
       if(!reduced.matches) main.show(true);
       main.update(hue);
       box.parentElement.style.color=hue>.7?'white':'#0a111c';
-      box.style.opacity=1-zoom;
+      main.dive(zoom);
     },
     preview(i){
-      demo.update(i);
+      cancelAnimationFrame(previewFrame);
+      const from=previewHue,start=performance.now();
+      function transition(now){
+        const progress=reduced.matches || from===i?1:ease(now-start,0,740);
+        previewHue=from+(i-from)*progress;
+        demo.update(previewHue);
+        if(progress<1) previewFrame=requestAnimationFrame(transition);
+      }
+      transition(start);
       card.setAttribute('aria-label',['Белые','Синие','Чёрные'][i]+' наушники');
     }
   };
